@@ -1,3 +1,11 @@
+import type { PresentationApi } from "./presentations";
+import type { MediaApi } from "./media";
+import type { ProjectionApi } from "./projection";
+import type { BibleApi } from "./bible";
+import type { ServiceApi, SongApi } from "./services";
+import type { MotionApi } from "./motion";
+import type { StorageApi } from "./storage";
+
 export type DashboardPreferences = {
   showRecentActivity: boolean;
 };
@@ -18,6 +26,14 @@ export type PreferencesChannels = {
 };
 
 export type StudioApi = {
+  presentations: PresentationApi;
+  media: MediaApi;
+  projection: ProjectionApi;
+  bible: BibleApi;
+  songs: SongApi;
+  services: ServiceApi;
+  motion: MotionApi;
+  storage: StorageApi;
   preferences: {
     getDashboard(): Promise<PreferencesResult>;
     updateDashboard(preferences: DashboardPreferences): Promise<PreferencesResult>;

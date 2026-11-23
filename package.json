@@ -1,6 +1,6 @@
 {
   "name": "vida-nova-church-studio",
-  "version": "0.2.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "Sistema de apresentações para igrejas",
   "main": "electron/main/main.js",
@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "test": "node --test tests/*.test.cjs",
+    "test:desktop": "node tests/desktop-smoke.cjs",
     "storage": "electron . --storage",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
   },
@@ -21,6 +22,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "resources/bible/**/*",
       "package.json"
     ],
     "win": {
@@ -28,17 +30,19 @@
       "signExecutable": false
     },
     "nsis": {
-      "artifactName": "VNCS 0.02 Setup.${ext}",
+      "artifactName": "VNCS 1.00 RC1 Setup.${ext}",
       "deleteAppDataOnUninstall": false
     }
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
     "electron": "^45.4.1",

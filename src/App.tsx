@@ -3,11 +3,20 @@ import { useState } from "react";
 import brandLogo from "../assets/branding/vncs.png";
 import { version } from "../package.json";
 import { SettingsPage } from "./modules/settings/SettingsPage";
+import { PresentationsPage } from "./modules/presentations/PresentationsPage";
+import { MediaPage } from "./modules/media/MediaPage";
+import { LiveControls } from "./modules/projection/LiveControls";
+import { LiveOutput } from "./modules/projection/LiveOutput";
+import { BiblePage } from "./modules/bible/BiblePage";
+import { SongsPage } from "./modules/songs/SongsPage";
+import { ServicesPage } from "./modules/services/ServicesPage";
+import { RecentContent } from "./modules/dashboard/RecentContent";
 import { useDashboardPreferences } from "./modules/settings/useDashboardPreferences";
 
 const navigation = [
   { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
   { id: "presentations", label: "Apresentações", icon: "▤", section: "WORKSPACE" },
+  { id: "services", label: "Cultos", icon: "▦", section: "WORKSPACE" },
   { id: "songs", label: "Biblioteca de músicas", icon: "♫", section: "CONTEÚDO" },
   { id: "bible", label: "Bíblia", icon: "✧", section: "CONTEÚDO" },
   { id: "media", label: "Biblioteca de mídia", icon: "▧", section: "CONTEÚDO" },
@@ -15,9 +24,11 @@ const navigation = [
   { id: "settings", label: "Configurações", icon: "⚙", section: "SISTEMA" },
 ];
 
-function App() {
+function OperatorApp() {
   const [activePage, setActivePage] = useState("home");
+  const [presentationId, setPresentationId] = useState<string>();
   const preferences = useDashboardPreferences();
+  function openPresentation(id: string) { setPresentationId(id); setActivePage("presentations"); }
 
   const currentPage = navigation.find(
     (item) => item.id === activePage
@@ -93,6 +104,7 @@ function App() {
         </header>
 
         <div className="page-content">
+          <LiveControls />
           {activePage === "home" ? (
             <>
               <section className="welcome-section">
@@ -174,20 +186,8 @@ function App() {
                   </div>
                 </div>
 
-                <div className="empty-state">
-                  <div className="empty-icon">✧</div>
-                  <h3>Seu espaço está começando a ganhar vida.</h3>
-                  <p>
-                    Suas apresentações e projetos aparecerão aqui
-                    conforme você começar a trabalhar.
-                  </p>
-                  <button
-                    className="text-button"
-                    onClick={() => setActivePage("presentations")}
-                  >
-                    Criar primeira apresentação <span>→</span>
-                  </button>
-                </div>
+                {preferences.showRecentActivity && <RecentContent openPresentation={openPresentation}
+                  openSongs={() => setActivePage("songs")} openServices={() => setActivePage("services")} />}
               </section>
 
               <footer className="dashboard-footer">
@@ -195,6 +195,16 @@ function App() {
                 <span>Feito para servir melhor.</span>
               </footer>
             </>
+          ) : activePage === "presentations" || activePage === "motion" ? (
+            <PresentationsPage initialId={presentationId} initialMotion={activePage === "motion"} />
+          ) : activePage === "bible" ? (
+            <BiblePage openPresentation={openPresentation} />
+          ) : activePage === "songs" ? (
+            <SongsPage openPresentation={openPresentation} />
+          ) : activePage === "services" ? (
+            <ServicesPage openPresentation={openPresentation} />
+          ) : activePage === "media" ? (
+            <MediaPage />
           ) : activePage === "settings" ? (
             <SettingsPage preferences={preferences} onBack={() => setActivePage("home")} />
           ) : (
@@ -220,6 +230,15 @@ function App() {
       </main>
     </div>
   );
+}
+
+function App() {
+  const hash = window.location.hash;
+  if (hash === "#output-screen" || hash === "#output-stage") {
+    return <LiveOutput role={hash === "#output-screen" ? "screen" : "stage"} />;
+  }
+  if (/^#identify-\d+$/.test(hash)) return <main className="monitor-identity">{hash.slice(10)}</main>;
+  return <OperatorApp />;
 }
 
 export default App;

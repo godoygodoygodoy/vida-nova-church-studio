@@ -8,12 +8,12 @@ const format = "br.com.vidanova.churchstudio.backup";
 const databaseName = "studio.sqlite";
 const manifestName = "manifest.json";
 
-function inspectDatabase(path) {
+function inspectDatabase(path, expectedVersion = schemaVersion) {
   fileInfo(path);
   const db = new DatabaseSync(path, { readOnly: true, defensive: true });
   try {
     db.exec("PRAGMA trusted_schema = OFF");
-    if (db.prepare("PRAGMA user_version").get().user_version !== schemaVersion ||
+    if (db.prepare("PRAGMA user_version").get().user_version !== expectedVersion ||
         db.prepare("PRAGMA integrity_check").all().some((record) => record.integrity_check !== "ok") ||
         db.prepare("PRAGMA foreign_key_check").get()) {
       throw new Error("Banco incompatível ou com falha de integridade.");
@@ -66,14 +66,15 @@ function validateBackup(source) {
   const stat = lstatSync(manifestPath);
   if (!stat.isFile()) throw new Error("Manifesto de backup inválido.");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (manifest?.format !== format || manifest.version !== 1 || manifest.schemaVersion !== schemaVersion ||
+  if (manifest?.format !== format || manifest.version !== 1 || !Number.isInteger(manifest.schemaVersion) ||
+      manifest.schemaVersion < 2 || manifest.schemaVersion > schemaVersion ||
       !manifest.database || !Array.isArray(manifest.media)) {
     throw new Error("Formato ou versão de backup incompatível.");
   }
   const snapshot = join(root, databaseName);
   assertNoSidecars(snapshot);
   verifyFile(snapshot, manifest.database);
-  const media = inspectDatabase(snapshot);
+  const media = inspectDatabase(snapshot, manifest.schemaVersion);
   if (JSON.stringify(media) !== JSON.stringify(manifest.media)) throw new Error("Manifesto diverge do catálogo.");
   for (const asset of media) verifyFile(mediaPath(root, asset), asset);
   return { root, snapshot, database: manifest.database, media };
@@ -93,6 +94,7 @@ function restoreBackup(root, source, recoveryDestination) {
   try {
     copyFileSync(backup.snapshot, staged);
     verifyFile(staged, backup.database);
+    openDatabase(staged).close();
     let recovery = null;
     if (existsSync(current)) recovery = createBackup(root, recoveryDestination);
     assertNoSidecars(current);

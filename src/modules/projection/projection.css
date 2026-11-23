@@ -1,0 +1,14 @@
+.live-screen, .live-stage, .monitor-identity { position: fixed; inset: 0; }
+.live-screen { display: grid; place-items: center; background: black; }
+.live-frame { position: relative; width: min(100vw, 177.7778vh); overflow: hidden; }
+.live-current { position: absolute; inset: 0; }
+.live-frame:has(> .live-current:only-child) { aspect-ratio: 16 / 9; }
+.live-stage { display: grid; grid-template-rows: auto 1fr auto; gap: 4vh; padding: 5vh 6vw; color: white; }
+.live-stage header { font-size: clamp(16px, 3vw, 48px); }
+.stage-current { white-space: pre-wrap; align-self: center; font-size: clamp(20px, 6vw, 110px); line-height: 1.1; overflow-wrap: anywhere; }
+.stage-next { white-space: pre-wrap; color: #d5d5d5; font-size: clamp(15px, 3vw, 46px); }
+.monitor-identity { display: grid; place-items: center; background: #161022; color: white; font-size: 56px; }
+.live-controls { padding: 12px; border: 1px solid var(--border); margin-bottom: 18px; border-radius: 8px; }
+.live-controls h2 { margin: 0; }
+.live-thumbnails { display: grid; grid-template-columns: repeat(2, minmax(0, 230px)); gap: 10px; margin-bottom: 10px; }
+.live-controls label { margin-top: 8px; width: min(100%, 230px); }

@@ -13,6 +13,32 @@ const migrations = [
     sha256 TEXT NOT NULL,
     size INTEGER NOT NULL CHECK (size >= 0)
   ) STRICT;`,
+  `CREATE TABLE presentations (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    document TEXT NOT NULL CHECK (json_valid(document)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX presentations_recent ON presentations(updated_at DESC, id);`,
+  `CREATE TABLE songs (
+    id TEXT PRIMARY KEY,
+    document TEXT NOT NULL CHECK (json_valid(document)),
+    updated_at TEXT NOT NULL,
+    used_at TEXT
+  ) STRICT;
+  CREATE INDEX songs_recent ON songs(updated_at DESC, id);
+  CREATE TABLE services (
+    id TEXT PRIMARY KEY,
+    service_date TEXT NOT NULL,
+    document TEXT NOT NULL CHECK (json_valid(document))
+  ) STRICT;
+  CREATE INDEX services_date ON services(service_date, id);`,
+  `CREATE TABLE motion_presets (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    document TEXT NOT NULL CHECK (json_valid(document))
+  ) STRICT;`,
 ];
 
 function openDatabase(path) {

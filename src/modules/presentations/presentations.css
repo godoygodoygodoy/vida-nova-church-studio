@@ -1,0 +1,30 @@
+.studio-page h1 { margin: 0; }
+.studio-heading, .studio-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.studio-heading { justify-content: space-between; margin-bottom: 22px; }
+.studio-workspace { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 3fr); gap: 18px; }
+.studio-catalog, .presentation-editor, .studio-record { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.studio-catalog, .presentation-editor { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.studio-record { border-top: 1px solid var(--border); padding-top: 10px; }
+.studio-page label { display: grid; gap: 6px; font-size: 13px; min-width: 0; }
+.studio-page input, .studio-page textarea, .studio-page select, .studio-page button {
+  color: inherit; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 9px; min-width: 0; font: inherit;
+}
+.studio-page button { cursor: pointer; }
+.studio-page button:hover, .studio-page button[aria-pressed=true] { border-color: var(--purple); }
+.studio-page button:disabled { opacity: .45; cursor: default; }
+.studio-page textarea { min-height: 90px; resize: vertical; }
+.studio-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
+.slide-strip { display: flex; overflow-x: auto; gap: 8px; }
+.slide-strip button { flex: 0 0 110px; }
+.slide-strip span { display: block; margin-top: 4px; font-size: 11px; }
+.slide-preview { position: relative; aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; }
+.slide-text, .slide-media { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slide-text { display: flex; flex-direction: column; white-space: pre-wrap; overflow-wrap: anywhere; }
+.slide-media { object-fit: cover; }
+.slide-backdrop, .slide-particles { position: absolute; inset: 0; }
+.slide-layer { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: pre-wrap; max-width: 95%; overflow-wrap: anywhere; }
+.slide-particles i { position: absolute; border-radius: 50%; background: white; box-shadow: 0 0 6px white; width: .4cqw; height: .4cqw; }
+.slide-media-error { position: absolute; bottom: 0; left: 8px; z-index: 1; background: #09070d; color: white; padding: 4px; font-size: 12px; }
+.bible-verses { max-height: 45vh; overflow: auto; }
+.bible-verses label { display: flex; align-items: baseline; gap: 8px; padding: 7px; border-bottom: 1px solid var(--border); }

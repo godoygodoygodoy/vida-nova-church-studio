@@ -1,4 +1,6 @@
 import type { useDashboardPreferences } from "./useDashboardPreferences";
+import { MonitorSettings } from "../projection/MonitorSettings";
+import { StorageSettings } from "./StorageSettings";
 import "./settings.css";
 
 type SettingsPageProps = {
@@ -33,6 +35,8 @@ export function SettingsPage({ preferences, onBack }: SettingsPageProps) {
           <button className="text-button" onClick={preferences.retry}>Tentar novamente</button>
         )}
       </div>
+      <MonitorSettings />
+      <StorageSettings />
       <button className="back-button" onClick={onBack}>← Voltar ao início</button>
     </section>
   );

@@ -1,19 +1,37 @@
 
 const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, clipboard, dialog, ipcMain, protocol, screen, session } = require("electron");
 const { openDatabase } = require("./database");
 const { registerPreferencesHandlers } = require("./preferences");
+const { registerPresentationHandlers, validId } = require("./presentations");
+const { registerMotionHandlers } = require("./motion");
+const { registerMediaHandlers, registerMediaProtocol } = require("./media-ipc");
+const { registerProjection } = require("./projection");
+const { registerBibleHandlers } = require("./bible");
+const { registerServiceHandlers } = require("./services");
+const { searchMusic } = require("./musicbrainz");
 const { runStorageCommand } = require("./storage-command");
+const { registerStorageHandlers } = require("./storage-ipc");
+
+protocol.registerSchemesAsPrivileged([{ scheme: "vncs-media", privileges: {
+  standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true,
+} }]);
 
 const useDevServer = !app.isPackaged && process.argv.includes("--dev-server");
 const storageArgument = process.argv.indexOf("--storage");
 const indexFile = join(app.getAppPath(), "dist", "index.html");
+const preload = join(__dirname, "../preload/index.cjs");
 const operatorURL = useDevServer
   ? "http://127.0.0.1:5173/"
   : pathToFileURL(indexFile).href;
 let operatorWindow;
 let database;
+
+function closeDatabase() {
+  database?.close();
+  database = undefined;
+}
 
 async function createWindow() {
   const win = new BrowserWindow({
@@ -28,11 +46,11 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      preload: join(__dirname, "../preload/index.cjs"),
+      preload,
     },
   });
   operatorWindow = win;
-  win.on("closed", () => { operatorWindow = undefined; });
+  win.on("closed", () => { operatorWindow = undefined; app.quit(); });
   win.webContents.on("will-navigate", (event) => event.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
@@ -76,21 +94,33 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
-  registerPreferencesHandlers(ipcMain, (event) => {
+  const isOperator = (event) => {
     const frame = event.senderFrame;
     return !!frame &&
       event.sender === operatorWindow?.webContents &&
       frame === event.sender.mainFrame &&
       frame.url === operatorURL;
-  }, () => {
+  };
+  const getDatabase = () => {
     database ??= openDatabase(join(app.getPath("userData"), "studio.sqlite"));
     return database;
-  });
+  };
+  registerPreferencesHandlers(ipcMain, isOperator, getDatabase);
+  registerPresentationHandlers(ipcMain, isOperator, getDatabase);
+  registerMotionHandlers(ipcMain, isOperator, getDatabase, validId);
+  registerMediaProtocol(protocol, getDatabase, app.getPath("userData"));
+  registerBibleHandlers(ipcMain, isOperator);
+  registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMusic);
+  const projection = registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOperator: () => operatorWindow, isOperator, getDatabase, preload });
+  registerMediaHandlers(ipcMain, dialog, isOperator, getDatabase, app.getPath("userData"), projection.isMediaLive);
+  registerStorageHandlers({ ipcMain, dialog, clipboard, app, isOperator, getDatabase, closeDatabase, isLive: projection.isLive });
 
-  return createWindow();
+  const creation = createWindow();
+  projection.positionOperator();
+  return creation;
 });
 
-app.on("will-quit", () => database?.close());
+app.on("will-quit", closeDatabase);
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
