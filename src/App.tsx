@@ -1,0 +1,219 @@
+
+import { useState } from "react";
+import brandLogo from "../assets/branding/vncs.png";
+
+const navigation = [
+  { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
+  { id: "presentations", label: "Apresentações", icon: "▤", section: "WORKSPACE" },
+  { id: "songs", label: "Biblioteca de músicas", icon: "♫", section: "CONTEÚDO" },
+  { id: "bible", label: "Bíblia", icon: "✧", section: "CONTEÚDO" },
+  { id: "media", label: "Biblioteca de mídia", icon: "▧", section: "CONTEÚDO" },
+  { id: "motion", label: "Motion Studio", icon: "◈", section: "CRIAÇÃO" },
+  { id: "settings", label: "Configurações", icon: "⚙", section: "SISTEMA" },
+];
+
+function App() {
+  const [activePage, setActivePage] = useState("home");
+
+  const currentPage = navigation.find(
+    (item) => item.id === activePage
+  );
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-symbol">
+            <img src={brandLogo} alt="Vida Nova Church Studio" />
+          </div>
+          <div className="brand-text">
+            <strong>VIDA NOVA</strong>
+            <span>CHURCH STUDIO</span>
+          </div>
+        </div>
+
+        <div className="workspace-label">ESPAÇO DE TRABALHO</div>
+
+        <div className="nav-container">
+          {["WORKSPACE", "CONTEÚDO", "CRIAÇÃO", "SISTEMA"].map(
+            (section) => (
+              <div className="nav-section" key={section}>
+                <span className="nav-section-title">{section}</span>
+
+                {navigation
+                  .filter((item) => item.section === section)
+                  .map((item) => (
+                    <button
+                      key={item.id}
+                      className={`nav-item ${
+                        activePage === item.id ? "active" : ""
+                      }`}
+                      onClick={() => setActivePage(item.id)}
+                    >
+                      <span className="nav-icon">{item.icon}</span>
+                      <span>{item.label}</span>
+                      {activePage === item.id && (
+                        <span className="active-indicator" />
+                      )}
+                    </button>
+                  ))}
+              </div>
+            )
+          )}
+        </div>
+
+        <div className="sidebar-bottom">
+          <div className="connection-status">
+            <span className="status-dot" />
+            <span>Sistema operacional</span>
+          </div>
+          <div className="version">VIDA NOVA STUDIO · v0.1.0</div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <span>Vida Nova Studio</span>
+            <span className="breadcrumb-separator">/</span>
+            <strong>{currentPage?.label}</strong>
+          </div>
+
+          <div className="topbar-right">
+            <span className="offline-label">
+              <span className="status-dot" />
+              Modo local
+            </span>
+            <div className="profile-avatar">VN</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          {activePage === "home" ? (
+            <>
+              <section className="welcome-section">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-line" />
+                    SEU ESPAÇO DE CRIAÇÃO
+                  </div>
+                  <h1>
+                    Tudo pronto para
+                    <br />
+                    <span>uma nova experiência.</span>
+                  </h1>
+                  <p>
+                    Organize apresentações, prepare músicas e crie
+                    experiências visuais para cada momento.
+                  </p>
+                </div>
+
+                <div className="welcome-decoration">
+                  <div className="decoration-orbit orbit-one" />
+                  <div className="decoration-orbit orbit-two" />
+                  <div className="decoration-core">V</div>
+                </div>
+              </section>
+
+              <section className="quick-section">
+                <div className="section-heading">
+                  <div>
+                    <span className="section-overline">ACESSO RÁPIDO</span>
+                    <h2>Comece por aqui</h2>
+                  </div>
+                </div>
+
+                <div className="quick-grid">
+                  <button
+                    className="quick-card featured"
+                    onClick={() => setActivePage("presentations")}
+                  >
+                    <div className="quick-icon purple">▤</div>
+                    <div>
+                      <h3>Nova apresentação</h3>
+                      <p>Prepare uma apresentação do zero.</p>
+                    </div>
+                    <span className="card-arrow">↗</span>
+                  </button>
+
+                  <button
+                    className="quick-card"
+                    onClick={() => setActivePage("songs")}
+                  >
+                    <div className="quick-icon pink">♫</div>
+                    <div>
+                      <h3>Adicionar música</h3>
+                      <p>Organize letras na biblioteca.</p>
+                    </div>
+                    <span className="card-arrow">↗</span>
+                  </button>
+
+                  <button
+                    className="quick-card"
+                    onClick={() => setActivePage("motion")}
+                  >
+                    <div className="quick-icon blue">◈</div>
+                    <div>
+                      <h3>Motion Studio</h3>
+                      <p>Explore o universo das animações.</p>
+                    </div>
+                    <span className="card-arrow">↗</span>
+                  </button>
+                </div>
+              </section>
+
+              <section className="recent-section">
+                <div className="section-heading">
+                  <div>
+                    <span className="section-overline">SEU TRABALHO</span>
+                    <h2>Atividade recente</h2>
+                  </div>
+                </div>
+
+                <div className="empty-state">
+                  <div className="empty-icon">✧</div>
+                  <h3>Seu espaço está começando a ganhar vida.</h3>
+                  <p>
+                    Suas apresentações e projetos aparecerão aqui
+                    conforme você começar a trabalhar.
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => setActivePage("presentations")}
+                  >
+                    Criar primeira apresentação <span>→</span>
+                  </button>
+                </div>
+              </section>
+
+              <footer className="dashboard-footer">
+                <span>VIDA NOVA CHURCH STUDIO</span>
+                <span>Feito para servir melhor.</span>
+              </footer>
+            </>
+          ) : (
+            <section className="module-placeholder">
+              <div className="placeholder-icon">
+                {currentPage?.icon}
+              </div>
+              <span className="section-overline">MÓDULO DO STUDIO</span>
+              <h1>{currentPage?.label}</h1>
+              <p>
+                Este espaço está preparado para receber suas
+                ferramentas. Estamos construindo o módulo.
+              </p>
+              <button
+                className="back-button"
+                onClick={() => setActivePage("home")}
+              >
+                ← Voltar ao início
+              </button>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;
