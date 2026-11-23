@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import brandLogo from "../assets/branding/vncs.png";
+import { version } from "../package.json";
 import { SettingsPage } from "./modules/settings/SettingsPage";
 import { useDashboardPreferences } from "./modules/settings/useDashboardPreferences";
 
@@ -70,7 +71,7 @@ function App() {
             <span className="status-dot" />
             <span>Sistema operacional</span>
           </div>
-          <div className="version">VIDA NOVA STUDIO · v0.1.0</div>
+          <div className="version">VIDA NOVA STUDIO · v{version}</div>
         </div>
       </aside>
 
