@@ -1,0 +1,28 @@
+.settings-card {
+  width: min(100%, 420px);
+  padding: 20px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.settings-card h2 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.settings-card label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.settings-card input {
+  accent-color: var(--purple-strong);
+}
+
+.settings-card p {
+  margin: 10px 0 0;
+}

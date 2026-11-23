@@ -1,7 +1,19 @@
 
-const { app, BrowserWindow } = require("electron");
+const { join } = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { openDatabase } = require("./database");
+const { registerPreferencesHandlers } = require("./preferences");
 
-function createWindow() {
+const useDevServer = !app.isPackaged && process.argv.includes("--dev-server");
+const indexFile = join(app.getAppPath(), "dist", "index.html");
+const operatorURL = useDevServer
+  ? "http://127.0.0.1:5173/"
+  : pathToFileURL(indexFile).href;
+let operatorWindow;
+let database;
+
+async function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -13,17 +25,52 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      preload: join(__dirname, "../preload/index.cjs"),
     },
   });
+  operatorWindow = win;
+  win.on("closed", () => { operatorWindow = undefined; });
+  win.webContents.on("will-navigate", (event) => event.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
-  if (app.isPackaged) {
-    win.loadFile("dist/index.html");
-  } else {
-    win.loadURL("http://127.0.0.1:5173");
+  try {
+    if (useDevServer) {
+      await win.loadURL(operatorURL);
+    } else {
+      await win.loadFile(indexFile);
+    }
+  } catch (error) {
+    if (win.isDestroyed()) return;
+
+    console.error("Falha ao carregar a interface do Studio.", error);
+    const message = useDevServer
+      ? "Verifique se o servidor de desenvolvimento está disponível na porta 5173."
+      : "O build local não pôde ser carregado. Em uma cópia de desenvolvimento, execute npm run build antes de npm start.";
+    dialog.showErrorBox("Vida Nova Church Studio", message);
+    app.exit(1);
   }
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+
+  registerPreferencesHandlers(ipcMain, (event) => {
+    const frame = event.senderFrame;
+    return !!frame &&
+      event.sender === operatorWindow?.webContents &&
+      frame === event.sender.mainFrame &&
+      frame.url === operatorURL;
+  }, () => {
+    database ??= openDatabase(join(app.getPath("userData"), "studio.sqlite"));
+    return database;
+  });
+
+  return createWindow();
+});
+
+app.on("will-quit", () => database?.close());
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

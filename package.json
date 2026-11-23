@@ -5,9 +5,10 @@
   "description": "Sistema de apresentações para igrejas",
   "main": "electron/main/main.js",
   "scripts": {
-    "dev": "concurrently \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "dev": "concurrently --kill-others --success first \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron . --dev-server\"",
     "build": "tsc --noEmit && vite build",
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs"
   },
   "build": {
     "appId": "br.com.vidanova.churchstudio",

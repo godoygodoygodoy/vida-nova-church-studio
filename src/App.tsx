@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 import brandLogo from "../assets/branding/vncs.png";
+import { SettingsPage } from "./modules/settings/SettingsPage";
+import { useDashboardPreferences } from "./modules/settings/useDashboardPreferences";
 
 const navigation = [
   { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
@@ -14,6 +16,7 @@ const navigation = [
 
 function App() {
   const [activePage, setActivePage] = useState("home");
+  const preferences = useDashboardPreferences();
 
   const currentPage = navigation.find(
     (item) => item.id === activePage
@@ -162,7 +165,7 @@ function App() {
                 </div>
               </section>
 
-              <section className="recent-section">
+              <section className="recent-section" hidden={!preferences.showRecentActivity}>
                 <div className="section-heading">
                   <div>
                     <span className="section-overline">SEU TRABALHO</span>
@@ -191,6 +194,8 @@ function App() {
                 <span>Feito para servir melhor.</span>
               </footer>
             </>
+          ) : activePage === "settings" ? (
+            <SettingsPage preferences={preferences} onBack={() => setActivePage("home")} />
           ) : (
             <section className="module-placeholder">
               <div className="placeholder-icon">
