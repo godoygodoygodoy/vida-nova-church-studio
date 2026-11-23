@@ -1,6 +1,6 @@
 {
   "name": "vida-nova-church-studio",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "description": "Sistema de apresentações para igrejas",
   "main": "electron/main/main.js",
@@ -30,7 +30,7 @@
       "signExecutable": false
     },
     "nsis": {
-      "artifactName": "VNCS 1.00 RC1 Setup.${ext}",
+      "artifactName": "VNCS 1.00 RC2 Setup.${ext}",
       "deleteAppDataOnUninstall": false
     }
   },

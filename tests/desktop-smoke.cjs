@@ -9,7 +9,8 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 const profile = process.env.VNCS_TEST_PROFILE || mkdtempSync(resolve(tmpdir(), "vncs-desktop-"));
 const electron = process.argv[2] ? resolve(process.argv[2]) : require("electron");
-const port = 19474;
+const port = Number(process.env.VNCS_TEST_PORT ?? 19474);
+assert.ok(Number.isInteger(port) && port >= 1024 && port < 65536);
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -178,6 +179,23 @@ async function main() {
     if (videoAsset) await retry(async () => assert.equal(await screen(
       "document.querySelector('video')?.currentTime > 0 && document.querySelector('video')?.readyState >= 2"), true));
     assert.equal((await evaluate("window.studio.projection.command('previous')")).value.index, 0);
+    const timedRun = Number(process.env.VNCS_TEST_LIVE_SECONDS ?? 0);
+    if (Number.isFinite(timedRun) && timedRun > 0 && timedRun <= 600) {
+      const deadline = Date.now() + timedRun * 1000;
+      let changes = 0;
+      while (Date.now() < deadline) {
+        const next = changes % 2 === 0 ? 1 : 0;
+        assert.equal((await evaluate(`window.studio.projection.jump(${next})`)).value.index, next);
+        const expected = document.slides[next].text;
+        for (const output of [screen, stage]) {
+          await retry(async () => assert.equal(await output(
+            `(document.querySelector(".live-current .slide-text, .stage-current")?.textContent ?? "") === ${JSON.stringify(expected)}`), true));
+        }
+        changes++;
+        await delay(250);
+      }
+      console.log(`Ensaio de ${timedRun}s: ${changes} trocas conferidas no telão e no retorno.`);
+    }
     assert.equal((await evaluate("window.studio.projection.command('pause')")).value.paused, true);
     assert.equal((await evaluate("window.studio.projection.command('resume')")).value.paused, false);
     const liveSong = await evaluate(`window.studio.projection.startSong('${song.id}', 0)`);
@@ -186,13 +204,27 @@ async function main() {
     await retry(async () => assert.match(await stage("document.body.innerText"), /Refrão/));
     assert.ok((await evaluate("window.studio.songs.list()")).value[0].usedAt);
     assert.equal((await evaluate("window.studio.projection.command('stop')")).value.current, null);
+    await evaluate(`(() => {
+      const input = document.querySelector(".presentation-editor > label input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await retry(async () => assert.equal(await evaluate(
+      `JSON.parse(localStorage.getItem("vncs.presentation.draft.${id}"))?.title`), ""));
   });
   await launch(async (evaluate) => {
     const result = await evaluate("window.studio.presentations.list()");
     assert.ok(result.ok);
     assert.deepEqual(result.value.find((item) => item.id === id).slides, document.slides);
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.includes('Apresentações')).click()");
+    await retry(async () => assert.equal(await evaluate(`(() => {
+      const recovery = Array.from(document.querySelectorAll(".studio-catalog button")).find(el=>el.textContent.includes("Recuperar rascunho"));
+      recovery?.click();
+      return Boolean(recovery);
+    })()`), true));
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.presentation-editor > label input')?.value"), ""));
   });
-  console.log("Electron: Bíblia offline, persistência após reinício e sincronização de telão e retorno em janelas separadas verificadas.");
+  console.log("Electron: Bíblia offline, persistência e recuperação de rascunho após reinício, telão e retorno sincronizados.");
   console.log(`Perfil de teste: ${profile}`);
 }
 

@@ -24,7 +24,7 @@ const installed = run("powershell.exe", ["-NoProfile", "-Command",
   "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Vida Nova Church Studio' | Select-Object -ExpandProperty DisplayName"], {}, "pipe");
 assert.ok(!installed.trim(), "Use uma conta de teste sem instalação registrada do Studio.");
 
-const root = fs.mkdtempSync(resolve("release", "rc1-smoke-"));
+const root = fs.mkdtempSync(resolve("release", "installer-smoke-"));
 const install = join(root, "installed");
 const profile = join(root, "profile");
 const exe = join(install, "Vida Nova Church Studio.exe");
@@ -51,7 +51,7 @@ console.log("Perfil e instalação de teste:", root);
 setup(candidate);
 try {
   run(process.execPath, ["tests/desktop-smoke.cjs", exe]);
-  console.log("Instalação limpa e abertura da RC1 verificadas.");
+  console.log("Instalação limpa e abertura da versão candidata verificadas.");
 } finally { uninstall(); }
 
 setup(baseline);

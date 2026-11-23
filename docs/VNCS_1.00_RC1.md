@@ -2,6 +2,14 @@
 
 Esta é uma versão candidata para ensaio no ambiente da igreja. O aplicativo é Windows x64 e usa o mesmo perfil local da versão 0.02. O instalador não inclui assinatura ou atualização automática.
 
+## Revisão RC2
+
+O instalador mais recente é `release/VNCS 1.00 RC2 Setup.exe`. O editor mantém um rascunho local enquanto o SQLite ainda não confirma a escrita. Após reabrir, use **Recuperar rascunho** para revisar e salvar as alterações. A projeção só publica o conteúdo que corresponde à versão confirmada no banco.
+
+Para validar a RC2, substitua o nome do instalador candidato nos comandos abaixo. Defina `VNCS_TEST_LIVE_SECONDS=60` no ambiente do teste para conferir trocas consecutivas também no conteúdo renderizado.
+
+No ensaio local com duas telas físicas, o telão e o retorno renderizaram corretamente 226 trocas em 60 segundos. Esse ensaio usou dois slides e uma saída de retorno em janela independente.
+
 ## Roteiro de ensaio
 
 1. Feche o VNCS anterior e guarde um backup fora da pasta de perfil. Instale `release/VNCS 1.00 RC1 Setup.exe`. O aplicativo deve abrir com o servidor Vite desligado.

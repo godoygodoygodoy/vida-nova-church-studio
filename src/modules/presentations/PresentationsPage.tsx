@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Presentation, PresentationRecord } from "../../shared/ipc/presentations";
 import { newSlide, PresentationEditor } from "./PresentationEditor";
+import { readDrafts, removeDraft, saveDraft } from "./drafts";
 import { useProjection } from "../projection/LiveOutput";
 import "./presentations.css";
 
@@ -9,6 +10,7 @@ const pendingByDocument = new Map<string, symbol>();
 
 export function PresentationsPage({ initialId, initialMotion = false }: { initialId?: string; initialMotion?: boolean }) {
   const [records, setRecords] = useState<PresentationRecord[]>([]);
+  const [drafts, setDrafts] = useState(readDrafts);
   const [document, setDocument] = useState<Presentation | null>(null);
   const [index, setIndex] = useState(0);
   const [query, setQuery] = useState("");
@@ -28,6 +30,7 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
         if (!result?.ok) throw new Error();
         if (active) {
           setRecords(result.value);
+          setDrafts(readDrafts());
           if (initialId) setDocument(result.value.find((item) => item.id === initialId) ?? null);
         }
       } catch {
@@ -41,7 +44,10 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
     setDocument(next);
     const sequence = ++revision.current;
     setFailed(false);
+    const recoverable = saveDraft(next);
+    setDrafts(readDrafts());
     if (!next.title.trim()) {
+      pendingByDocument.delete(next.id);
       setStatus("Informe o título para salvar.");
       return;
     }
@@ -53,12 +59,15 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
       try {
         const result = await window.studio?.presentations.save(next);
         if (!result?.ok) throw new Error();
+        removeDraft(next.id, next);
+        setDrafts(readDrafts());
         setRecords((list) => [result.value, ...list.filter((item) => item.id !== next.id)]);
         if (sequence === revision.current) setStatus("Salvo");
       } catch {
         if (sequence === revision.current) {
           setFailed(true);
-          setStatus("Não foi possível salvar a apresentação.");
+          setStatus(recoverable ? "Falha ao salvar. O rascunho está disponível para recuperação." :
+            "Falha ao salvar a apresentação e o rascunho. Tente novamente antes de fechar.");
         }
       } finally {
         if (pendingByDocument.get(next.id) === token) pendingByDocument.delete(next.id);
@@ -79,6 +88,8 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
       const result = await window.studio?.presentations.remove(id);
       if (!result?.ok || !result.value) throw new Error();
       setRecords((list) => list.filter((item) => item.id !== id));
+      removeDraft(id);
+      setDrafts(readDrafts());
       if (document?.id === id) setDocument(null);
       setStatus("Apresentação excluída");
     } catch {
@@ -90,6 +101,11 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
     if (!document || failed || !document.slides[index] || !document.title.trim()) return;
     try {
       await queuedWrite;
+      const saved = await window.studio?.presentations.list();
+      const persisted = saved?.ok && saved.value.find((item) => item.id === document.id);
+      if (!persisted || persisted.title !== document.title.trim() ||
+          persisted.mode !== document.mode || persisted.interval !== document.interval ||
+          JSON.stringify(persisted.slides) !== JSON.stringify(document.slides)) throw new Error();
       const result = await window.studio?.projection.start(document.id, index);
       if (!result?.ok) throw new Error();
       setStatus("Apresentação em operação. Use os controles ao vivo para abrir as saídas.");
@@ -125,6 +141,21 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
     <div className="studio-workspace">
       <aside className="studio-catalog">
         <label>Pesquisar <input ref={picker} type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        {drafts.filter((item) => !pendingByDocument.has(item.id)).map((draft) =>
+          <div key={draft.id} className="studio-record">
+            <button onClick={() => { setDocument(draft); setIndex(0); setFailed(true); setStatus("Revise o rascunho e salve para confirmar."); }}>
+              Recuperar rascunho · {draft.title || "Sem título"}
+            </button>
+            <button onClick={() => {
+              if (!window.confirm("Descartar este rascunho? A versão salva permanecerá disponível.")) return;
+              removeDraft(draft.id);
+              setDrafts(readDrafts());
+              if (document?.id === draft.id) setDocument(records.find((item) => item.id === draft.id) ?? null);
+              setFailed(false);
+              setStatus("Rascunho descartado.");
+            }}>Descartar rascunho</button>
+          </div>
+        )}
         {records.filter((item) => item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map((item) =>
           <div key={item.id} className="studio-record">
             <button aria-pressed={document?.id === item.id} onClick={() => { setDocument(item); setIndex(0); setFailed(false); setStatus(""); }}>{item.title}</button>
