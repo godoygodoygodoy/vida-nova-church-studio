@@ -4,8 +4,10 @@ const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
 const { openDatabase } = require("./database");
 const { registerPreferencesHandlers } = require("./preferences");
+const { runStorageCommand } = require("./storage-command");
 
 const useDevServer = !app.isPackaged && process.argv.includes("--dev-server");
+const storageArgument = process.argv.indexOf("--storage");
 const indexFile = join(app.getAppPath(), "dist", "index.html");
 const operatorURL = useDevServer
   ? "http://127.0.0.1:5173/"
@@ -53,6 +55,24 @@ async function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!app.requestSingleInstanceLock()) {
+    if (storageArgument >= 0) console.error("Feche o Studio antes de executar uma operação de armazenamento.");
+    app.exit(1);
+    return;
+  }
+
+  if (storageArgument >= 0) {
+    try {
+      const result = runStorageCommand(app.getPath("userData"), process.argv.slice(storageArgument + 1));
+      console.log(JSON.stringify(result));
+      app.exit(0);
+    } catch (error) {
+      console.error(error.message);
+      app.exit(1);
+    }
+    return;
+  }
+
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 

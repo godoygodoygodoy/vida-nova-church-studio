@@ -5,6 +5,14 @@ const migrations = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL CHECK (json_valid(value))
   ) STRICT;`,
+  `CREATE TABLE media_assets (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('images', 'videos', 'backgrounds', 'models', 'other')),
+    relative_path TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    size INTEGER NOT NULL CHECK (size >= 0)
+  ) STRICT;`,
 ];
 
 function openDatabase(path) {
@@ -31,4 +39,4 @@ function openDatabase(path) {
   }
 }
 
-module.exports = { openDatabase };
+module.exports = { openDatabase, schemaVersion: migrations.length };

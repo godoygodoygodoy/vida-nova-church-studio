@@ -4,7 +4,7 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 const { test } = require("node:test");
-const { openDatabase } = require("../electron/main/database");
+const { openDatabase, schemaVersion } = require("../electron/main/database");
 const { registerPreferencesHandlers } = require("../electron/main/preferences");
 
 function databasePath(t) {
@@ -39,7 +39,7 @@ test("saves a validated preference and reads it after reconnecting", (t) => {
 
   db = openDatabase(path);
   try {
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 1);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, schemaVersion);
     assert.deepEqual(get(operator), { ok: true, value: { showRecentActivity: false } });
   } finally {
     db.close();
