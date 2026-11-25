@@ -147,9 +147,15 @@ async function main() {
         { id: randomUUID(), name: "Verso", slides: ["Letra do verso de teste"] },
         { id: randomUUID(), name: "Refrão", slides: ["Letra do refrão de teste"] },
       ] };
-    const service = { id: randomUUID(), title: "Culto de teste", date: "2099-01-01T10:00", notes: "", items: [
+    const reading = await evaluate(`window.studio.presentations.save(${JSON.stringify({
+      ...document, id: randomUUID(), title: "João 3:16 · BLIVRE",
+      slides: [{ ...slide, id: randomUUID(), text: bible.value[0].text + "\nBLIVRE" }],
+    })})`);
+    assert.ok(reading.ok);
+    const service = { id: randomUUID(), title: "Culto " + id.slice(0, 8), date: "2099-01-01T10:00", notes: "", items: [
       { id: randomUUID(), name: "Louvor", kind: "Louvor", content: "song", contentId: song.id },
       { id: randomUUID(), name: "Projeção", kind: "Avisos", content: "presentation", contentId: id },
+      { id: randomUUID(), name: "Leitura", kind: "Leitura bíblica", content: "bible", contentId: reading.value.id },
     ] };
     assert.equal((await evaluate(`window.studio.songs.save(${JSON.stringify(song)})`)).ok, true);
     assert.equal((await evaluate(`window.studio.services.save(${JSON.stringify(service)})`)).ok, true);
@@ -204,6 +210,34 @@ async function main() {
     await retry(async () => assert.match(await stage("document.body.innerText"), /Refrão/));
     assert.ok((await evaluate("window.studio.songs.list()")).value[0].usedAt);
     assert.equal((await evaluate("window.studio.projection.command('stop')")).value.current, null);
+    async function click(label, prefix = false) {
+      await retry(async () => assert.equal(await evaluate(`(() => {
+        const text = ${JSON.stringify(label)};
+        const button = Array.from(document.querySelectorAll('button')).find(el => !el.disabled &&
+          (${prefix} ? el.textContent.trim().startsWith(text) : el.textContent.trim() === text));
+        button?.click();
+        return Boolean(button);
+      })()`), true));
+    }
+    async function expectProjection(text) {
+      for (const output of [screen, stage]) {
+        await retry(async () => assert.equal(await output(
+          `document.querySelector(".live-current .slide-text, .stage-current")?.textContent === ${JSON.stringify(text)}`), true));
+      }
+    }
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.includes('Cultos')).click()");
+    await click(service.title, true);
+    await click("Iniciar programação salva");
+    await expectProjection(song.sections[0].slides[0]);
+    await click("Próximo item");
+    await expectProjection(slide.text);
+    await click("Próximo item");
+    await expectProjection(reading.value.slides[0].text);
+    await click("Encerrar culto");
+    await retry(async () => assert.equal((await evaluate("window.studio.projection.state()")).value.current, null));
+    console.log("Interface de cultos: louvor, apresentação, leitura bíblica e encerramento verificados nas duas saídas.");
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.includes('Apresentações')).click()");
+    await click(document.title);
     await evaluate(`(() => {
       const input = document.querySelector(".presentation-editor > label input");
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");

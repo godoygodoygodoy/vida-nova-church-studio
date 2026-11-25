@@ -10,6 +10,8 @@ Para validar a RC2, substitua o nome do instalador candidato nos comandos abaixo
 
 No ensaio local com duas telas físicas, o telão e o retorno renderizaram corretamente 226 trocas em 60 segundos. Esse ensaio usou dois slides e uma saída de retorno em janela independente.
 
+Um segundo ensaio com imagem, animação e vídeo WebM validou 411 trocas em 120 segundos. O fluxo pela interface de Cultos avançou entre louvor, apresentação, leitura bíblica e encerramento, com o conteúdo conferido no telão e no retorno. Os diálogos nativos de backup e restauração também foram exercitados em outro perfil isolado, com confirmação da cópia anterior.
+
 ## Roteiro de ensaio
 
 1. Feche o VNCS anterior e guarde um backup fora da pasta de perfil. Instale `release/VNCS 1.00 RC1 Setup.exe`. O aplicativo deve abrir com o servidor Vite desligado.
