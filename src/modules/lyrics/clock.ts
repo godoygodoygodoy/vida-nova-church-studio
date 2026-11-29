@@ -35,7 +35,7 @@ export class LyricClock {
   }
 
   seek(seconds: number) {
-    this.offset = Math.max(0, seconds);
+    this.offset = Math.max(0, seconds) - this.readAudioTime();
     this.lastFrame = 0;
   }
 
