@@ -63,6 +63,12 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
     } catch { setStatus("Não foi possível salvar o preset."); }
   }
 
+  const tracks = [
+    { id: "text", label: "Texto principal", motion: slide.motion, text: slide.text },
+    { id: "background", label: "Fundo", motion: slide.backgroundMotion, text: "" },
+    ...(slide.layers ?? []).map((item, index) => ({ id: item.id, label: "Camada " + (index + 1), motion: item.motion, text: item.text })),
+  ];
+
   return <section className="studio-record">
     <h2>Motion Studio</h2>
     <SlidePreview slide={slide} elapsed={time} />
@@ -72,11 +78,18 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
       <button onClick={() => { if (time >= duration) setTime(0); setPlaying(!playing); }}>{playing ? "Pausar prévia" : "Reproduzir prévia"}</button>
       <button onClick={() => { setPlaying(false); setTime(0); }}>Reiniciar prévia</button>
     </div>
+    <div className="motion-timeline" aria-label="Faixas da timeline">
+      {tracks.map((track) => <button key={track.id} className={"motion-track" + (target === track.id ? " active" : "")}
+        aria-pressed={target === track.id} onClick={() => setTarget(track.id)}>
+        <span className="motion-track-name">{track.label}</span>
+        <span className="motion-track-rail"><i style={{
+          left: (track.motion ? Math.min(100, track.motion.start / duration * 100) : 0) + "%",
+          width: (track.motion ? Math.max(1, (motionEnd(track.motion, track.text) - track.motion.start) / duration * 100) : 0) + "%",
+        }} /></span>
+        <span className="motion-track-state">{track.motion ? track.motion.duration + " ms" : "Sem animação"}</span>
+      </button>)}
+    </div>
     <div className="studio-fields">
-      <label>Camada <select value={target} onChange={(event) => setTarget(event.target.value)}>
-        <option value="text">Texto principal</option><option value="background">Fundo</option>
-        {slide.layers?.map((item, index) => <option key={item.id} value={item.id}>Camada {index + 1}</option>)}
-      </select></label>
       <label>Partículas <input type="number" min={0} max={36} value={slide.particles ?? 0} onChange={(event) => {
         if (event.target.validity.valid) change({ ...slide, particles: Number(event.target.value) });
       }} /></label>
