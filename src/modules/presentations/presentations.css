@@ -64,3 +64,26 @@
   .motion-track { grid-template-columns: minmax(85px, 110px) minmax(50px, 1fr); }
   .motion-track-state { display: none; }
 }
+
+.motion-presets-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+.motion-presets-heading h3 { margin: 0; }
+.motion-presets-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.motion-presets-heading > span { color: var(--muted); font-size: 10px; }
+.motion-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.studio-page button.motion-preset {
+  display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 11px;
+  text-align: left; background: linear-gradient(145deg, #1b1725, #13111a);
+  border-color: #ffffff0d; transition: border-color 180ms ease, transform 180ms ease, background 180ms ease;
+}
+.studio-page button.motion-preset:hover { transform: translateY(-2px); border-color: #a78bfa77; }
+.studio-page button.motion-preset[aria-pressed=true] { border-color: #a78bfa; background: #a78bfa18; }
+.motion-preset > span:last-child { display: grid; gap: 4px; }
+.motion-preset strong { font-size: 11px; font-weight: 650; }
+.motion-preset small { color: var(--muted); font-size: 9px; }
+.motion-preset-mark { width: 27px; height: 27px; flex: 0 0 27px; border-radius: 8px; background: #a78bfa22; position: relative; overflow: hidden; }
+.motion-preset-mark:after { content: ""; position: absolute; inset: 6px; border: 1px solid #c6a8ff; border-radius: 50%; box-shadow: 0 0 10px #a78bfa88; }
+.motion-preset-mark.kinetic:after { border-radius: 3px; transform: translate(3px,-3px) rotate(35deg); }
+.motion-preset-mark.mask:after { border-radius: 3px; clip-path: inset(0 45% 0 0); }
+.motion-preset-mark.light:after { border: 0; background: radial-gradient(circle, #e5d2ff, #8b5cf6aa 55%, transparent 75%); inset: 2px; }
+.motion-preset-mark.zoom:after { inset: 4px; border-width: 2px; }
+.motion-preset-mark.transform:after { border-radius: 3px; transform: rotate(35deg) scale(.8); }
