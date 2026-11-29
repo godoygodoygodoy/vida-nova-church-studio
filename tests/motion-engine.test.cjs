@@ -25,6 +25,19 @@ test("staggered units and composition duration include the final animated unit",
   assert.equal(motionEnd(spec, "um dois tres quatro"), 1360);
 });
 
+test("smooth and exponential easing stay bounded and reach their endpoints", () => {
+  for (const easing of ["smooth", "expo"]) {
+    const spec = { ...newMotion("fade"), easing };
+    assert.equal(motionValue(spec, 0), 0);
+    assert.equal(motionValue(spec, 1100), 1);
+    for (const elapsed of [100, 250, 550, 800, 1000]) {
+      const value = motionValue(spec, elapsed);
+      assert.equal(Number.isFinite(value), true);
+      assert.equal(value >= 0 && value <= 1, true);
+    }
+  }
+});
+
 test("all animation families return finite styles throughout their timeline", () => {
   for (const family of ["fade", "kinetic", "mask", "light", "zoom", "transform"]) {
     for (const variant of [0, 1, 2]) {
