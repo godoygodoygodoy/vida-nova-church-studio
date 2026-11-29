@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { parseLrc, parseTtml, parseVtt } from "./parser";
+import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
+import type { LyricDocument, LyricVisualizerMode } from "./types";
+
+const demoLyrics = `[ti:Uma nova canção]
+[ar:VNCS Demo]
+[00:00.00]Quando a noite chegar
+[00:04.00]Tua luz vai me guiar
+[00:08.00]E em cada novo amanhecer
+[00:12.00]Tua graça vou viver`;
+
+export function LyricsStudioPage() {
+  const [document, setDocument] = useState<LyricDocument>(() => parseLrc(demoLyrics));
+  const [mode, setMode] = useState<LyricVisualizerMode>("luminous");
+  const [time, setTime] = useState(2);
+  const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
+  const [audioUrl, setAudioUrl] = useState<string>();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const frameRef = useRef<number>(0);
+  useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+  const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode }), [mode]);
+
+  function importAudio(file?: File) {
+    if (!file) return;
+    setAudioUrl(URL.createObjectURL(file));
+    setMessage(`Áudio carregado: ${file.name}. A sincronização usa o relógio real do arquivo.`);
+  }
+
+  function syncAudioFrame() {
+    cancelAnimationFrame(frameRef.current);
+    const tick = () => {
+      if (!audioRef.current || audioRef.current.paused || audioRef.current.ended) return;
+      setTime(audioRef.current.currentTime);
+      frameRef.current = requestAnimationFrame(tick);
+    };
+    frameRef.current = requestAnimationFrame(tick);
+  }
+
+  async function importFile(file?: File) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const extension = file.name.split(".").pop()?.toLowerCase();
+      const parsed = extension === "ttml" ? parseTtml(text) : extension === "vtt" ? parseVtt(text) :
+        extension === "lrc" ? parseLrc(text) : null;
+      if (!parsed || !parsed.lines.length) throw new Error("Formato não reconhecido ou arquivo sem letras sincronizadas.");
+      setDocument(parsed);
+      setTime(parsed.lines[0].startTime);
+      setMessage(`${parsed.lines.length} linhas carregadas de ${file.name}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível importar o arquivo.");
+    }
+  }
+
+  return <section className="studio-page lyrics-studio">
+    <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
+      <p>Prévia dos estilos de letras sincronizadas do VNCS.</p></div>
+      <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
+    </header>
+    <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
+      {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
+        title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
+    </div>
+    <div className="lyrics-preview-frame">
+      <LyricsVisualizer document={document} time={time} settings={settings} />
+    </div>
+    {audioUrl && <audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={syncAudioFrame} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} />}
+    <div className="lyrics-transport">
+      <label>Tempo <input type="range" min={0} max={Math.max(1, document.duration)} step={0.01} value={Math.min(time, document.duration)}
+        onChange={(event) => setTime(Number(event.target.value))} /></label>
+      <output>{time.toFixed(2)}s / {document.duration.toFixed(2)}s</output>
+    </div>
+    <p className="lyrics-status" role="status">{message}</p>
+    <p className="lyrics-note">A prévia já aceita LRC, Enhanced LRC, WebVTT e TTML. A reprodução sincronizada com áudio e a integração ao fluxo de culto ainda serão conectadas.</p>
+  </section>;
+}

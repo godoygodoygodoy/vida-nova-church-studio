@@ -20,8 +20,8 @@ test("motion interpolation respects custom keyframes and easing boundaries", () 
 
 test("staggered units and composition duration include the final animated unit", () => {
   const spec = { ...newMotion("fade"), unit: "word", duration: 1000, speed: 1, stagger: 120 };
-  assert.equal(motionValue(spec, 100, 0), 0.19);
-  assert.equal(motionValue(spec, 220, 1), 0.19);
+  assert.ok(Math.abs(motionValue(spec, 100, 0) - 0.19) < 1e-9);
+  assert.ok(Math.abs(motionValue(spec, 220, 1) - 0.19) < 1e-9);
   assert.equal(motionEnd(spec, "um dois tres quatro"), 1360);
 });
 

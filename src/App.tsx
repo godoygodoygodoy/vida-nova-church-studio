@@ -12,6 +12,7 @@ import { SongsPage } from "./modules/songs/SongsPage";
 import { ServicesPage } from "./modules/services/ServicesPage";
 import { RecentContent } from "./modules/dashboard/RecentContent";
 import { useDashboardPreferences } from "./modules/settings/useDashboardPreferences";
+import { LyricsStudioPage } from "./modules/lyrics/LyricsStudioPage";
 
 const navigation = [
   { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
@@ -21,6 +22,7 @@ const navigation = [
   { id: "bible", label: "Bíblia", icon: "✧", section: "CONTEÚDO" },
   { id: "media", label: "Biblioteca de mídia", icon: "▧", section: "CONTEÚDO" },
   { id: "motion", label: "Motion Studio", icon: "◈", section: "CRIAÇÃO" },
+  { id: "lyrics", label: "Lyrics Studio", icon: "♫", section: "CRIAÇÃO" },
   { id: "settings", label: "Configurações", icon: "⚙", section: "SISTEMA" },
 ];
 
@@ -205,6 +207,8 @@ function OperatorApp() {
             <ServicesPage openPresentation={openPresentation} />
           ) : activePage === "media" ? (
             <MediaPage />
+           ) : activePage === "lyrics" ? (
+            <LyricsStudioPage />
           ) : activePage === "settings" ? (
             <SettingsPage preferences={preferences} onBack={() => setActivePage("home")} />
           ) : (
