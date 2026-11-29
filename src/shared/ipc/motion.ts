@@ -1,7 +1,7 @@
 import type { PresentationResult } from "./presentations";
 
 export type MotionFamily = "fade" | "kinetic" | "mask" | "light" | "zoom" | "transform";
-export type Easing = "linear" | "in" | "out" | "in-out";
+export type Easing = "linear" | "in" | "out" | "in-out" | "smooth" | "expo";
 export type MotionSpec = {
   family: MotionFamily; variant: number; unit: "block" | "line" | "word";
   start: number; duration: number; speed: number; stagger: number; intensity: number; easing: Easing;

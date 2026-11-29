@@ -3,7 +3,7 @@ const range = (value, min, max) => typeof value === "number" && Number.isFinite(
 
 function validMotion(spec) {
   return spec && families.includes(spec.family) && Number.isInteger(spec.variant) && range(spec.variant, 0, 2) &&
-    ["block", "line", "word"].includes(spec.unit) && ["linear", "in", "out", "in-out"].includes(spec.easing) &&
+    ["block", "line", "word"].includes(spec.unit) && ["linear", "in", "out", "in-out", "smooth", "expo"].includes(spec.easing) &&
     range(spec.start, 0, 60000) && range(spec.duration, 100, 60000) && range(spec.speed, .1, 5) &&
     range(spec.stagger, 0, 2000) && range(spec.intensity, 0, 2) &&
     Array.isArray(spec.keyframes) && spec.keyframes.length >= 2 && spec.keyframes.length <= 16 &&

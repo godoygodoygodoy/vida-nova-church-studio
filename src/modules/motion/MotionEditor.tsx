@@ -63,6 +63,12 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
     } catch { setStatus("Não foi possível salvar o preset."); }
   }
 
+  const tracks = [
+    { id: "text", label: "Texto principal", motion: slide.motion, text: slide.text },
+    { id: "background", label: "Fundo", motion: slide.backgroundMotion, text: "" },
+    ...(slide.layers ?? []).map((item, index) => ({ id: item.id, label: "Camada " + (index + 1), motion: item.motion, text: item.text })),
+  ];
+
   return <section className="studio-record">
     <h2>Motion Studio</h2>
     <SlidePreview slide={slide} elapsed={time} />
@@ -72,11 +78,18 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
       <button onClick={() => { if (time >= duration) setTime(0); setPlaying(!playing); }}>{playing ? "Pausar prévia" : "Reproduzir prévia"}</button>
       <button onClick={() => { setPlaying(false); setTime(0); }}>Reiniciar prévia</button>
     </div>
+    <div className="motion-timeline" aria-label="Faixas da timeline">
+      {tracks.map((track) => <button key={track.id} className={"motion-track" + (target === track.id ? " active" : "")}
+        aria-pressed={target === track.id} onClick={() => setTarget(track.id)}>
+        <span className="motion-track-name">{track.label}</span>
+        <span className="motion-track-rail"><i style={{
+          left: (track.motion ? Math.min(100, track.motion.start / duration * 100) : 0) + "%",
+          width: (track.motion ? Math.max(1, (motionEnd(track.motion, track.text) - track.motion.start) / duration * 100) : 0) + "%",
+        }} /></span>
+        <span className="motion-track-state">{track.motion ? track.motion.duration + " ms" : "Sem animação"}</span>
+      </button>)}
+    </div>
     <div className="studio-fields">
-      <label>Camada <select value={target} onChange={(event) => setTarget(event.target.value)}>
-        <option value="text">Texto principal</option><option value="background">Fundo</option>
-        {slide.layers?.map((item, index) => <option key={item.id} value={item.id}>Camada {index + 1}</option>)}
-      </select></label>
       <label>Partículas <input type="number" min={0} max={36} value={slide.particles ?? 0} onChange={(event) => {
         if (event.target.validity.valid) change({ ...slide, particles: Number(event.target.value) });
       }} /></label>
@@ -115,7 +128,7 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
           <option value="block">Bloco</option><option value="line">Linha</option><option value="word">Palavra</option>
         </select></label>}
         <label>Easing <select value={spec.easing} onChange={(event) => apply({ ...spec, easing: event.target.value as MotionSpec["easing"] })}>
-          <option value="linear">Linear</option><option value="in">Acelerar</option><option value="out">Desacelerar</option><option value="in-out">Suave</option>
+          <option value="linear">Linear</option><option value="in">Acelerar</option><option value="out">Desacelerar</option><option value="in-out">Suave (quadrática)</option><option value="smooth">Suave natural</option><option value="expo">Exponencial</option>
         </select></label>
         {([
           ["start", "Início (ms)", 0, 60000, 1], ["duration", "Duração (ms)", 100, 60000, 1],
@@ -150,8 +163,18 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
         apply({ ...spec, keyframes: [...sorted, { time: middle, value: .5 }].sort((a, b) => a.time - b.time) });
       }}>Adicionar keyframe</button>
     </>}
-    <h3>Presets</h3>
-    <div className="studio-actions">{builtInPresets.map((preset) => <button key={preset.name} onClick={() => apply(preset.motion)}>{preset.name}</button>)}</div>
+    <div className="motion-presets-heading">
+      <div><h3>Estilos de animação</h3><p>Escolha uma linguagem visual e ajuste os detalhes abaixo</p></div>
+      <span>{builtInPresets.length} estilos</span>
+    </div>
+    <div className="motion-presets">
+      {builtInPresets.map((preset) => <button key={preset.name} className="motion-preset"
+        aria-pressed={spec?.family === preset.motion.family && spec.variant === preset.motion.variant}
+        title={motionNames[preset.motion.family]} onClick={() => apply(preset.motion)}>
+        <span className={"motion-preset-mark " + preset.motion.family} />
+        <span><strong>{preset.name}</strong><small>{motionNames[preset.motion.family]}</small></span>
+      </button>)}
+    </div>
     <label><input type="checkbox" checked={favorite} onChange={(event) => setFavorite(event.target.checked)} /> Somente favoritos</label>
     {presets.filter((item) => !favorite || item.favorite).map((item) => <div key={item.id} className="studio-actions">
       <button onClick={() => apply(item.motion)}>{item.name}</button>

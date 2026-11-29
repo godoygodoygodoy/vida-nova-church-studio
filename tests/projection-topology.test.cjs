@@ -14,12 +14,14 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     return { id, bounds, workArea: bounds, scaleFactor: 1, label: `Monitor ${id}` };
   };
   let displays = [display(1), display(2), display(3)];
+  const createdWindows = [];
   screen.getAllDisplays = () => displays;
   screen.getPrimaryDisplay = () => displays[0];
   class TestWindow extends EventEmitter {
     constructor(options) {
       super();
       this.bounds = options;
+      createdWindows.push(this);
       this.webContents = new EventEmitter();
       this.webContents.mainFrame = {};
       this.webContents.send = () => {};
@@ -28,6 +30,7 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     }
     getBounds() { return this.bounds; }
     setBounds(bounds) { this.bounds = bounds; }
+    setFullScreen() {}
     isDestroyed() { return false; }
     close() { this.emit("closed"); }
     async loadURL(url) { this.webContents.mainFrame.url = url; }
@@ -65,6 +68,18 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     assert.deepEqual([...state.outputs].sort(), ["screen", "stage"]);
     assert.equal(state.paused, true);
     assert.equal(state.current.id, slide.id);
+
+    // Resolution, scale and rotation changes must reapply the assigned output bounds.
+    const resized = display(2);
+    resized.bounds = { x: 900, y: 40, width: 1600, height: 900 };
+    resized.workArea = resized.bounds;
+    resized.scaleFactor = 1.5;
+    displays = [display(1), resized, display(3)];
+    screen.emit("display-metrics-changed", resized, ["bounds", "scaleFactor"]);
+    const screenWindow = createdWindows.find((window) => window.bounds.x === 900);
+    assert.ok(screenWindow, "telão reposicionado após alteração das métricas do monitor");
+    assert.deepEqual(screenWindow.bounds, resized.bounds);
+
     assert.equal(handlers.get("projection:command")("output", "next").code, "FORBIDDEN");
     invoke("projection:command", "stop");
   } finally { db.close(); }

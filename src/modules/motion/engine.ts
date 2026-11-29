@@ -10,6 +10,8 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const ease: Record<Easing, (value: number) => number> = {
   linear: (v) => v, in: (v) => v * v, out: (v) => 1 - (1 - v) ** 2,
   "in-out": (v) => v < .5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2,
+  smooth: (v) => v * v * v * (v * (v * 6 - 15) + 10),
+  expo: (v) => v === 0 || v === 1 ? v : 1 - 2 ** (-10 * v),
 };
 
 export function motionValue(spec: MotionSpec, elapsed: number, index = 0) {
@@ -61,8 +63,16 @@ export function newMotion(family: MotionFamily = "fade"): MotionSpec {
 }
 
 export const builtInPresets = [
-  { name: "Minimal", motion: newMotion("fade") },
-  { name: "Atmospheric", motion: { ...newMotion("light"), variant: 1, duration: 2300 } },
-  { name: "Kinetic", motion: { ...newMotion("kinetic"), unit: "word" as const } },
-  { name: "Cinematic", motion: { ...newMotion("mask"), variant: 2, duration: 1600 } },
+  { name: "Soft Dissolve", motion: { ...newMotion("fade"), variant: 2, duration: 1500, intensity: .65, easing: "smooth" as const } },
+  { name: "Blur In", motion: { ...newMotion("fade"), variant: 1, duration: 1250, intensity: 1.2, easing: "expo" as const } },
+  { name: "Word Rise", motion: { ...newMotion("kinetic"), unit: "word" as const, duration: 900, stagger: 85, intensity: .8 } },
+  { name: "Line Drift", motion: { ...newMotion("kinetic"), unit: "line" as const, variant: 2, duration: 1300, stagger: 140 } },
+  { name: "Center Reveal", motion: { ...newMotion("mask"), variant: 2, duration: 1700, intensity: 1.1, easing: "smooth" as const } },
+  { name: "Vertical Wipe", motion: { ...newMotion("mask"), variant: 1, duration: 1200, easing: "in-out" as const } },
+  { name: "Purple Bloom", motion: { ...newMotion("light"), variant: 1, duration: 2400, intensity: 1.35, easing: "smooth" as const } },
+  { name: "Blue Halo", motion: { ...newMotion("light"), variant: 2, duration: 2100, intensity: 1.1 } },
+  { name: "Slow Push", motion: { ...newMotion("zoom"), variant: 0, duration: 2200, intensity: .8, easing: "smooth" as const } },
+  { name: "Parallax Drift", motion: { ...newMotion("zoom"), variant: 1, duration: 1900, intensity: .7 } },
+  { name: "Cinematic Slide", motion: { ...newMotion("transform"), variant: 0, duration: 1450, intensity: .85, easing: "expo" as const } },
+  { name: "Gentle Rotate", motion: { ...newMotion("transform"), variant: 2, duration: 1600, intensity: .45, easing: "smooth" as const } },
 ];
