@@ -56,8 +56,21 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
       if (!result?.ok) throw new Error();
       setResults(result.value);
       setStatus(result.value.length ? "" : "Nenhuma gravação encontrada.");
-    } catch { setStatus("MusicBrainz indisponível. Verifique a conexão ou tente novamente mais tarde."); }
-    finally { setPending(false); }
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Falha ao consultar o MusicBrainz.");
+    } finally { setPending(false); }
+  }
+
+  async function searchGoogle() {
+    if (online.trim().length < 2) return;
+    setPending(true);
+    try {
+      const result = await studio?.songs.searchGoogle(online);
+      if (!result?.ok) throw new Error("Não foi possível abrir a pesquisa do Google.");
+      setStatus("Pesquisa aberta no navegador.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Falha ao abrir o Google.");
+    } finally { setPending(false); }
   }
 
   async function useSong(song: Song, live: boolean) {
@@ -107,7 +120,12 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
           .map((item) => <button key={item.id} aria-pressed={item.id === draft?.id} onClick={() => setDraft(item)}>{item.title}</button>)}
         <form className="studio-catalog" onSubmit={(event) => { event.preventDefault(); void search(); }}>
           <label>Título ou artista online <input value={online} maxLength={120} onChange={(event) => setOnline(event.target.value)} /></label>
-          <button disabled={pending || online.trim().length < 2}>Pesquisar MusicBrainz</button>
+          <div className="studio-actions">
+            <button type="submit" disabled={pending || online.trim().length < 2}>Pesquisar MusicBrainz</button>
+            <button type="button" disabled={pending || online.trim().length < 2} onClick={() => void searchGoogle()}>
+              Pesquisar no Google
+            </button>
+          </div>
           <small>MusicBrainz fornece metadados para uso não comercial. Pesquisa por trecho e importação de letras aguardam autorização de um provedor como SongSelect/CCLI ou Musixmatch.</small>
         </form>
         {results?.map((result) => <button key={result.id} onClick={() => {
