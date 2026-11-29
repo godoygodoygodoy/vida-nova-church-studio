@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { LyricDocument, LyricLine, LyricVisualizerMode, LyricVisualizerSettings } from "./types";
 import { getLineGraphemes } from "./graphemes";
+import "./lyrics.css";
 
 export const lyricVisualizerModes: { id: LyricVisualizerMode; label: string; description: string }[] = [
   { id: "fume", label: "Fume", description: "Texto atmosférico com dispersão e desfoque." },
@@ -25,7 +26,7 @@ function lineProgress(line: LyricLine, time: number) {
   return (time - line.startTime) / Math.max(0.001, line.endTime - line.startTime);
 }
 
-function LyricText({ line, time, mode }: { line: LyricLine; time: number; mode: LyricVisualizerMode }) {
+function LyricText({ line, time }: { line: LyricLine; time: number }) {
   const graphemes = getLineGraphemes(line);
   if (!graphemes.length) return <span>{line.text}</span>;
   return <span className="vncs-lyric-graphemes">{graphemes.map((item, index) => {
@@ -58,7 +59,7 @@ export function LyricsVisualizer({ document, time, settings }: LyricsVisualizerP
       {settings.mode === "diorama" && <div className="vncs-diorama-horizon" aria-hidden="true" />}
       {previous && <div className="vncs-lyric-line is-previous"><span>{previous.text}</span></div>}
       {current && <div className="vncs-lyric-line is-current" key={current.id}>
-        <LyricText line={current} time={time} mode={settings.mode} />
+        <LyricText line={current} time={time} />
       </div>}
       {next && <div className="vncs-lyric-line is-next"><span>{next.text}</span></div>}
     </div>
