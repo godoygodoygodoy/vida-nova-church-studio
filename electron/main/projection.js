@@ -91,7 +91,11 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
           window.close();
           if (role === "screen") live.command("pause");
         }
-      } else if (settings[role] !== null && !windows.has(role)) show(role, false);
+      } else if (settings[role] !== null) {
+        // Reapply the current display bounds after resolution, scale or rotation changes.
+        // Electron reports these changes separately from display-added/display-removed.
+        show(role, false);
+      }
     }
     broadcast();
   }
@@ -101,6 +105,7 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
   }
   screen.on("display-added", updateTopology);
   screen.on("display-removed", updateTopology);
+  screen.on("display-metrics-changed", updateTopology);
 
   function register(name, check, run, outputAllowed = false) {
     ipcMain.handle(`projection:${name}`, (event, ...args) => {
