@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { parseLrc, parseTtml, parseVtt } from "./parser";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
 import type { LyricDocument, LyricVisualizerMode } from "./types";
@@ -15,7 +15,28 @@ export function LyricsStudioPage() {
   const [mode, setMode] = useState<LyricVisualizerMode>("luminous");
   const [time, setTime] = useState(2);
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
+  const [audioUrl, setAudioUrl] = useState<string>();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const frameRef = useRef<number>(0);
+  useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
   const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode }), [mode]);
+
+  function importAudio(file?: File) {
+    if (!file) return;
+    setAudioUrl(URL.createObjectURL(file));
+    setMessage(`Áudio carregado: ${file.name}. A sincronização usa o relógio real do arquivo.`);
+  }
+
+  function syncAudioFrame() {
+    cancelAnimationFrame(frameRef.current);
+    const tick = () => {
+      if (!audioRef.current || audioRef.current.paused || audioRef.current.ended) return;
+      setTime(audioRef.current.currentTime);
+      frameRef.current = requestAnimationFrame(tick);
+    };
+    frameRef.current = requestAnimationFrame(tick);
+  }
 
   async function importFile(file?: File) {
     if (!file) return;
@@ -36,7 +57,7 @@ export function LyricsStudioPage() {
   return <section className="studio-page lyrics-studio">
     <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
       <p>Prévia dos estilos de letras sincronizadas do VNCS.</p></div>
-      <label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label>
+      <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
     <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
       {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
@@ -45,6 +66,7 @@ export function LyricsStudioPage() {
     <div className="lyrics-preview-frame">
       <LyricsVisualizer document={document} time={time} settings={settings} />
     </div>
+    {audioUrl && <audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={syncAudioFrame} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} />}
     <div className="lyrics-transport">
       <label>Tempo <input type="range" min={0} max={Math.max(1, document.duration)} step={0.01} value={Math.min(time, document.duration)}
         onChange={(event) => setTime(Number(event.target.value))} /></label>
