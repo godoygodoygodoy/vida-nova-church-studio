@@ -36,6 +36,7 @@ const studio = {
     save: (song) => ipcRenderer.invoke("songs:save", song),
     remove: (id) => ipcRenderer.invoke("songs:remove", id),
     searchOnline: (query) => ipcRenderer.invoke("songs:search-online", query),
+    searchGoogle: (query) => ipcRenderer.invoke("songs:search-google", query),
   },
   services: {
     list: () => ipcRenderer.invoke("services:list"),
