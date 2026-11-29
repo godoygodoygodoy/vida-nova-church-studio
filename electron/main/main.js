@@ -1,7 +1,7 @@
 
 const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { app, BrowserWindow, clipboard, dialog, ipcMain, protocol, screen, session } = require("electron");
+const { app, BrowserWindow, clipboard, dialog, ipcMain, protocol, screen, session, shell } = require("electron");
 const { openDatabase } = require("./database");
 const { registerPreferencesHandlers } = require("./preferences");
 const { registerPresentationHandlers, validId } = require("./presentations");
@@ -111,6 +111,21 @@ app.whenReady().then(() => {
   registerMediaProtocol(protocol, getDatabase, app.getPath("userData"));
   registerBibleHandlers(ipcMain, isOperator);
   registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMusic);
+  ipcMain.handle("songs:search-google", async (event, query) => {
+    if (!isOperator(event)) return { ok: false, code: "FORBIDDEN" };
+    if (typeof query !== "string" || query.trim().length < 2 || query.length > 120) {
+      return { ok: false, code: "INVALID_ARGUMENT" };
+    }
+    try {
+      const url = new URL("https://www.google.com/search");
+      url.searchParams.set("q", query.trim());
+      await shell.openExternal(url.toString());
+      return { ok: true, value: true };
+    } catch (error) {
+      console.error("Falha ao abrir pesquisa do Google.", error.message);
+      return { ok: false, code: "STORAGE_UNAVAILABLE" };
+    }
+  });
   const projection = registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOperator: () => operatorWindow, isOperator, getDatabase, preload });
   registerMediaHandlers(ipcMain, dialog, isOperator, getDatabase, app.getPath("userData"), projection.isMediaLive);
   registerStorageHandlers({ ipcMain, dialog, clipboard, app, isOperator, getDatabase, closeDatabase, isLive: projection.isLive });
