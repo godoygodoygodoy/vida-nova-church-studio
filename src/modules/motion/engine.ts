@@ -10,6 +10,8 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const ease: Record<Easing, (value: number) => number> = {
   linear: (v) => v, in: (v) => v * v, out: (v) => 1 - (1 - v) ** 2,
   "in-out": (v) => v < .5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2,
+  smooth: (v) => v * v * v * (v * (v * 6 - 15) + 10),
+  expo: (v) => v === 0 || v === 1 ? v : 1 - 2 ** (-10 * v),
 };
 
 export function motionValue(spec: MotionSpec, elapsed: number, index = 0) {
