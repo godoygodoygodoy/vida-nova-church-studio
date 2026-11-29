@@ -39,7 +39,7 @@ export type Presentation = {
 
 export type PresentationRecord = Presentation & { createdAt: string; updatedAt: string };
 export type PresentationResult<T> = { ok: true; value: T } | {
-  ok: false; code: "FORBIDDEN" | "INVALID_ARGUMENT" | "STORAGE_UNAVAILABLE";
+  ok: false; code: "FORBIDDEN" | "INVALID_ARGUMENT" | "STORAGE_UNAVAILABLE"; message?: string;
 };
 
 export type PresentationApi = {
