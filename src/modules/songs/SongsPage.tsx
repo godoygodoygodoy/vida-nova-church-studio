@@ -53,7 +53,7 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
     setStatus("Consultando MusicBrainz…");
     try {
       const result = await studio?.songs.searchOnline(online);
-      if (!result?.ok) throw new Error();
+      if (!result?.ok) throw new Error(result?.message ?? "Não foi possível consultar o MusicBrainz.");
       setResults(result.value);
       setStatus(result.value.length ? "" : "Nenhuma gravação encontrada.");
     } catch (error) {
