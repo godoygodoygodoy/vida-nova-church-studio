@@ -28,3 +28,39 @@
 .slide-media-error { position: absolute; bottom: 0; left: 8px; z-index: 1; background: #09070d; color: white; padding: 4px; font-size: 12px; }
 .bible-verses { max-height: 45vh; overflow: auto; }
 .bible-verses label { display: flex; align-items: baseline; gap: 8px; padding: 7px; border-bottom: 1px solid var(--border); }
+
+.motion-timeline {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #171320, #100e17);
+}
+.motion-track {
+  display: grid;
+  grid-template-columns: minmax(105px, 150px) minmax(90px, 1fr) 90px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  text-align: left;
+}
+.motion-track.active {
+  border-color: #a78bfa55 !important;
+  background: #a78bfa12 !important;
+}
+.motion-track-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.motion-track-rail { position: relative; height: 12px; overflow: hidden; border-radius: 4px; background: #ffffff0b; }
+.motion-track-rail i {
+  position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, #7040b8, #c5a5ff);
+  box-shadow: 0 0 12px #a78bfa55;
+}
+.motion-track-state { color: var(--muted); text-align: right; font-size: 10px; }
+@media (max-width: 760px) {
+  .motion-track { grid-template-columns: minmax(85px, 110px) minmax(50px, 1fr); }
+  .motion-track-state { display: none; }
+}
