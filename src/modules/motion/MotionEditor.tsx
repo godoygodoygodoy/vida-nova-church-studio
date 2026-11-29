@@ -163,8 +163,18 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
         apply({ ...spec, keyframes: [...sorted, { time: middle, value: .5 }].sort((a, b) => a.time - b.time) });
       }}>Adicionar keyframe</button>
     </>}
-    <h3>Presets</h3>
-    <div className="studio-actions">{builtInPresets.map((preset) => <button key={preset.name} onClick={() => apply(preset.motion)}>{preset.name}</button>)}</div>
+    <div className="motion-presets-heading">
+      <div><h3>Estilos de animação</h3><p>Escolha uma linguagem visual e ajuste os detalhes abaixo</p></div>
+      <span>{builtInPresets.length} estilos</span>
+    </div>
+    <div className="motion-presets">
+      {builtInPresets.map((preset) => <button key={preset.name} className="motion-preset"
+        aria-pressed={spec?.family === preset.motion.family && spec.variant === preset.motion.variant}
+        title={motionNames[preset.motion.family]} onClick={() => apply(preset.motion)}>
+        <span className={"motion-preset-mark " + preset.motion.family} />
+        <span><strong>{preset.name}</strong><small>{motionNames[preset.motion.family]}</small></span>
+      </button>)}
+    </div>
     <label><input type="checkbox" checked={favorite} onChange={(event) => setFavorite(event.target.checked)} /> Somente favoritos</label>
     {presets.filter((item) => !favorite || item.favorite).map((item) => <div key={item.id} className="studio-actions">
       <button onClick={() => apply(item.motion)}>{item.name}</button>
