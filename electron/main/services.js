@@ -43,7 +43,7 @@ function registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMusic) 
       try { return { ok: true, value: await action(getDatabase(), ...args) }; }
       catch (error) {
         console.error("Falha na operação de repertório ou culto.", error.message);
-        return { ok: false, code: "STORAGE_UNAVAILABLE" };
+        return { ok: false, code: "STORAGE_UNAVAILABLE", message: channel === "songs:search-online" ? error.message : undefined };
       }
     });
   }
