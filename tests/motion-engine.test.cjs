@@ -22,7 +22,7 @@ test("staggered units and composition duration include the final animated unit",
   const spec = { ...newMotion("fade"), unit: "word", duration: 1000, speed: 1, stagger: 120 };
   assert.equal(motionValue(spec, 100, 0), 0.1);
   assert.equal(motionValue(spec, 220, 1), 0.1);
-  assert.equal(motionEnd(spec, "um dois tres quatro"), 1460);
+  assert.equal(motionEnd(spec, "um dois tres quatro"), 1360);
 });
 
 test("all animation families return finite styles throughout their timeline", () => {
