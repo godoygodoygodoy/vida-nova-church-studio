@@ -124,7 +124,7 @@ export function parseTtml(input: string): LyricDocument {
     const endTime = Math.max(startTime, toSeconds(node.getAttribute("end")));
     const spans = [...node.getElementsByTagNameNS("*", "span")];
     const timed = spans.filter((span) => span.hasAttribute("begin"));
-    const words = timed.map((span, wordIndex) => {
+    const words = timed.map((span) => {
       const start = toSeconds(span.getAttribute("begin"));
       const end = Math.max(start, toSeconds(span.getAttribute("end")));
       return { text: span.textContent ?? "", startTime: start, endTime: end, syllables: [{ text: span.textContent ?? "", startTime: start, endTime: end }] };
