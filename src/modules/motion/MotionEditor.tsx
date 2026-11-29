@@ -115,7 +115,7 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
           <option value="block">Bloco</option><option value="line">Linha</option><option value="word">Palavra</option>
         </select></label>}
         <label>Easing <select value={spec.easing} onChange={(event) => apply({ ...spec, easing: event.target.value as MotionSpec["easing"] })}>
-          <option value="linear">Linear</option><option value="in">Acelerar</option><option value="out">Desacelerar</option><option value="in-out">Suave</option>
+          <option value="linear">Linear</option><option value="in">Acelerar</option><option value="out">Desacelerar</option><option value="in-out">Suave (quadrática)</option><option value="smooth">Suave natural</option><option value="expo">Exponencial</option>
         </select></label>
         {([
           ["start", "Início (ms)", 0, 60000, 1], ["duration", "Duração (ms)", 100, 60000, 1],
