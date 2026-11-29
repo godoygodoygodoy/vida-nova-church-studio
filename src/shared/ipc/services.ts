@@ -14,6 +14,7 @@ export type SongApi = {
   save(song: Song): Promise<PresentationResult<SongRecord>>;
   remove(id: string): Promise<PresentationResult<boolean>>;
   searchOnline(query: string): Promise<PresentationResult<SongMatch[]>>;
+  searchGoogle(query: string): Promise<PresentationResult<boolean>>;
 };
 export type ServiceItem = { id: string; name: string; kind: string; content: "none" | "song" | "presentation" | "bible"; contentId: string | null };
 export type Service = { id: string; title: string; date: string; notes: string; items: ServiceItem[] };
