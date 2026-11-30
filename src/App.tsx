@@ -127,10 +127,7 @@ function OperatorApp() {
                   </p>
                 </div>
 
-                <div className="welcome-decoration">
-                  <div className="decoration-orbit orbit-one" />
-                  <div className="decoration-orbit orbit-two" />
-                  <div className="decoration-core">V</div>
+                <EagleOrbit />
                 </div>
               </section>
 
