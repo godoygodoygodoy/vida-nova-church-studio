@@ -21,8 +21,8 @@ try {
     $handle = $square.GetHicon()
     try {
       $icon = [System.Drawing.Icon]::FromHandle($handle)
-      $stream = [System.IO.File]::Create((Join-Path (Get-Location) $target))
-      try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose() }
+      $stream = [System.IO.File]::Create(($target))
+      try { $icon.Save($stream) } finally { $stream.Dispose() }
     } finally {
       Add-Type -Name NativeMethods -Namespace VNCS -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr handle);'
       [VNCS.NativeMethods]::DestroyIcon($handle) | Out-Null
