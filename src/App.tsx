@@ -13,6 +13,7 @@ import { ServicesPage } from "./modules/services/ServicesPage";
 import { RecentContent } from "./modules/dashboard/RecentContent";
 import { useDashboardPreferences } from "./modules/settings/useDashboardPreferences";
 import { LyricsStudioPage } from "./modules/lyrics/LyricsStudioPage";
+import { EagleOrbit } from "./modules/media/EagleOrbit";
 
 const navigation = [
   { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
