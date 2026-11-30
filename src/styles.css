@@ -618,3 +618,46 @@ button:focus-visible {
     opacity: 0.7;
   }
 }
+
+
+/* VNCS visual refinements */
+.welcome-eagle-wrap{position:absolute;right:11%;top:50%;width:220px;height:210px;transform:translateY(-50%);display:grid;place-items:center;pointer-events:none}
+.welcome-eagle{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.welcome-eagle-wrap .decoration-orbit{border-color:#b99bff48;box-shadow:0 0 18px #a78bfa18}
+.welcome-eagle-wrap .orbit-one{width:145px;height:145px;transform:rotate(-25deg) scaleY(.75)}
+.welcome-eagle-wrap .orbit-two{width:185px;height:185px;transform:rotate(35deg) scaleY(.65)}
+.welcome-eagle-wrap .orbit-three{width:210px;height:115px;transform:rotate(-12deg) scaleY(.8);border-color:#d2b8ff30}
+.eagle-fallback{position:absolute;z-index:3;color:#d9c7ff;font-size:28px;font-weight:800}
+.bible-page{display:flex;flex-direction:column;gap:18px}
+.bible-edition{color:#a99ac1;font-size:10px;letter-spacing:1px}
+.bible-table-panel,.bible-reading-panel{padding:20px;border:1px solid var(--border);border-radius:13px;background:var(--surface)}
+.bible-group-legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px;color:#aaa2b8;font-size:10px}
+.bible-group-legend span{display:flex;align-items:center;gap:6px}
+.bible-group-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.bible-group-legend .pentateuch{background:#8a5a2b}.bible-group-legend .history{background:#d58a22}.bible-group-legend .poetry{background:#a33c91}.bible-group-legend .prophets{background:#3575b9}.bible-group-legend .new-testament{background:#16865e}
+.bible-periodic-grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.bible-book-cell{min-width:0;min-height:66px;border:1px solid #ffffff2b;border-radius:5px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;cursor:pointer;transition:filter .15s,transform .15s,border-color .15s}
+.bible-book-cell:hover{filter:brightness(1.18);transform:translateY(-2px)}
+.bible-book-cell.selected{outline:2px solid #fff;outline-offset:1px;box-shadow:0 0 0 4px #a78bfa66}
+.bible-book-cell strong{font-size:19px;line-height:1;font-weight:600}
+.bible-book-cell span{font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.bible-book-cell.pentateuch{background:#80512a}.bible-book-cell.history{background:#c87818}.bible-book-cell.poetry{background:#87347e}.bible-book-cell.prophets{background:#315f9c}.bible-book-cell.new-testament{background:#087c55}
+.bible-chapter-heading{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:15px;border-top:1px solid var(--border)}
+.bible-chapter-heading div{display:flex;align-items:center;gap:10px}.bible-chapter-heading strong{font-size:14px}.bible-chapter-heading span{color:var(--muted);font-size:10px}
+.bible-chapter-heading button,.bible-chapter-grid button{border:1px solid var(--border);border-radius:6px;background:#211b2c;color:#d8c9f3;padding:7px 10px;cursor:pointer}
+.bible-chapter-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:12px}
+.bible-chapter-grid button{min-height:34px}.bible-chapter-grid button.selected{background:#8b5cf6;border-color:#bba1ff;color:white}
+.bible-reading-panel{display:flex;flex-direction:column;gap:14px}
+.bible-verses{display:flex;flex-direction:column;gap:5px;max-height:520px;overflow:auto}
+.bible-verses label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:7px;background:#ffffff04;font-size:12px;line-height:1.6}
+.bible-verses label:has(input:checked){border-color:#a78bfa66;background:#a78bfa12}
+.bible-verses input{margin-top:4px;accent-color:#a78bfa}
+.bible-verses strong{color:#cbb5ff}
+.song-lyrics-composer{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid #a78bfa30;border-radius:10px;background:#a78bfa0a}
+.song-lyrics-composer h2{margin:5px 0;font-size:16px}
+.song-lyrics-composer p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.song-lyrics-composer textarea{width:100%;min-height:180px;resize:vertical}
+.song-section-presets{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+.song-section-presets button{padding:8px 11px;border:1px solid #a78bfa40;border-radius:7px;background:#a78bfa12;color:#d8c9ff;cursor:pointer;font-size:11px}
+.song-section-presets button:hover{background:#a78bfa28}
+@media(max-width:1250px){.bible-periodic-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.bible-chapter-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.welcome-eagle-wrap{right:4%;opacity:.82}}
