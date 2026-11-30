@@ -23,6 +23,7 @@
       "dist/**/*",
       "electron/**/*",
       "resources/bible/**/*",
+      "assets/**/*",
       "package.json"
     ],
     "win": {
