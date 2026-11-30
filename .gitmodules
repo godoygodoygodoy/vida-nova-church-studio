@@ -1,0 +1,3 @@
+[submodule "vendor/folia-source"]
+	path = vendor/folia-source
+	url = https://github.com/chthollyphile/folia-major.git
