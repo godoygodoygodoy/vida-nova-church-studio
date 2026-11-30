@@ -1,102 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BibleBook, BibleVerse } from "../../shared/ipc/bible";
 import { newSlide } from "../presentations/PresentationEditor";
-
-const key = (verse: BibleVerse) => `${verse.book} ${verse.chapter}:${verse.number}`;
-const reference = (verse: BibleVerse) => `${verse.bookName} ${verse.chapter}:${verse.number}`;
-
-export function BiblePage({ openPresentation }: { openPresentation: (id: string) => void }) {
-  const studio = window.studio;
-  const [books, setBooks] = useState<BibleBook[]>([]);
-  const [book, setBook] = useState("GEN");
-  const [chapter, setChapter] = useState(1);
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [verses, setVerses] = useState<BibleVerse[]>([]);
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [group, setGroup] = useState(1);
-  const [showReference, setShowReference] = useState(true);
-  const [status, setStatus] = useState("");
-
-  useEffect(() => {
-    void studio?.bible.books().then((result) => {
-      if (result.ok) setBooks(result.value);
-      else setStatus("Não foi possível carregar a edição offline.");
-    }).catch(() => setStatus("Não foi possível carregar a edição offline."));
-  }, [studio]);
-  useEffect(() => {
-    let active = true;
-    const request = search ? studio?.bible.search(search) : studio?.bible.chapter(book, chapter);
-    void request?.then((result) => {
-      if (!active) return;
-      if (result.ok) { setVerses(result.value); setChosen([]); setStatus(""); }
-      else setStatus("Não foi possível consultar a passagem.");
-    }).catch(() => { if (active) setStatus("Não foi possível consultar a passagem."); });
-    return () => { active = false; };
-  }, [studio, book, chapter, search]);
-
-  const selected = verses.filter((verse) => chosen.includes(key(verse)));
-  async function publish(live: boolean) {
-    if (!selected.length) return;
-    const slides = [];
-    for (let index = 0; index < selected.length; index += group) {
-      const chunk = selected.slice(index, index + group);
-      const text = chunk.map((verse) => showReference ? `${reference(verse)}\n${verse.text}` : verse.text).join("\n\n");
-      slides.push({ ...newSlide(), size: group > 1 ? 44 : 58, text: `${text}\n\nBLIVRE` });
-    }
-    try {
-      const saved = await studio?.presentations.save({
-        version: 1, id: crypto.randomUUID(), title: `${reference(selected[0])} · BLIVRE`,
-        mode: "manual", interval: 5000, slides,
-      });
-      if (!saved?.ok) throw new Error();
-      if (live && !(await studio?.projection.start(saved.value.id, 0))?.ok) {
-        setStatus("Os slides foram salvos, mas não foi possível iniciar a projeção.");
-        return;
-      }
-      openPresentation(saved.value.id);
-    } catch {
-      setStatus("Não foi possível gerar os slides da passagem.");
-    }
-  }
-
-  return <section className="studio-page">
-    <header className="studio-heading"><h1>Bíblia</h1><span>BLIVRE · Offline</span></header>
-    <div className="presentation-editor">
-      <form className="studio-actions" onSubmit={(event) => { event.preventDefault(); setSearch(query.trim()); }}>
-        <label>Palavra, expressão ou referência <input value={query} maxLength={120}
-          placeholder="João 3:16" onChange={(event) => setQuery(event.target.value)} /></label>
-        <button type="submit">Pesquisar</button>
-        {search && <button type="button" onClick={() => { setQuery(""); setSearch(""); }}>Voltar ao capítulo</button>}
-      </form>
-      <div className="studio-fields">
-        <label>Livro <select value={book} onChange={(event) => { setBook(event.target.value); setChapter(1); setSearch(""); }}>
-          {books.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></label>
-        <label>Capítulo <select value={chapter} onChange={(event) => { setChapter(Number(event.target.value)); setSearch(""); }}>
-          {books.find((item) => item.id === book)?.chapters.map((item) => <option key={item}>{item}</option>)}
-        </select></label>
-        <label>Versículos por slide <select value={group} onChange={(event) => setGroup(Number(event.target.value))}>
-          {[1, 2, 3, 4].map((item) => <option key={item}>{item}</option>)}
-        </select></label>
-        <label><input type="checkbox" checked={showReference} onChange={(event) => setShowReference(event.target.checked)} /> Incluir referências</label>
-      </div>
-      <div className="studio-actions">
-        <button disabled={!verses.length} onClick={() => setChosen(verses.map(key))}>Selecionar todos os resultados</button>
-        <button disabled={!selected.length} onClick={() => void studio?.storage.copyReference(selected.map(reference).join("; ")).then(
-          (result) => setStatus(result.ok ? "Referências copiadas." : "Não foi possível copiar as referências."),
-          () => setStatus("Não foi possível copiar as referências."))}>Copiar referências</button>
-        <button disabled={!selected.length} onClick={() => void publish(false)}>Gerar slides editáveis</button>
-        <button disabled={!selected.length} onClick={() => void publish(true)}>Projetar seleção</button>
-      </div>
-      <div className="bible-verses">{verses.map((verse) => <label key={key(verse)}>
-        <input type="checkbox" checked={chosen.includes(key(verse))} onChange={(event) =>
-          setChosen((list) => event.target.checked ? [...list, key(verse)] : list.filter((item) => item !== key(verse)))} />
-        <span><strong>{reference(verse)}</strong> · {verse.text}</span>
-      </label>)}</div>
-      {!verses.length && search && <p>Nenhum resultado nesta edição.</p>}
-      <p role="status">{status}</p>
-      <small>Bíblia Livre, edição de fevereiro de 2018. © Diego Santos, Mario Sérgio e Marco Teles. CC BY 4.0 · fonte eBible.org.</small>
-    </div>
-  </section>;
+const key=(v:BibleVerse)=>`${v.book} ${v.chapter}:${v.number}`;
+const ref=(v:BibleVerse)=>`${v.bookName} ${v.chapter}:${v.number}`;
+const groups=[
+{label:"Pentateuco",color:"pentateuch",ids:["GEN","EXO","LEV","NUM","DEU"]},
+{label:"Históricos",color:"history",ids:["JOS","JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","EST"]},
+{label:"Poéticos",color:"poetry",ids:["JOB","PSA","PRO","ECC","SOL"]},
+{label:"Profetas",color:"prophets",ids:["ISA","JER","LAM","EZE","DAN","HOS","JOE","AMO","OBA","JON","MIC","NAH","HAB","ZEP","HAG","ZEC","MAL"]},
+{label:"Novo Testamento",color:"new-testament",ids:["MAT","MAR","LUK","JOH","ACT","ROM","1CO","2CO","GAL","EPH","PHI","COL","1TH","2TH","1TI","2TI","TIT","PHM","HEB","JAM","1PE","2PE","1JO","2JO","3JO","JUD","REV"]}];
+const short:Record<string,string>={GEN:"Gn",EXO:"Ex",LEV:"Lv",NUM:"Nm",DEU:"Dt",JOS:"Js",JDG:"Jz",RUT:"Rt","1SA":"1Sm","2SA":"2Sm","1KI":"1Rs","2KI":"2Rs","1CH":"1Cr","2CH":"2Cr",EZR:"Ed",NEH:"Ne",EST:"Et",JOB:"Jó",PSA:"Sl",PRO:"Pv",ECC:"Ec",SOL:"Ct",ISA:"Is",JER:"Jr",LAM:"Lm",EZE:"Ez",DAN:"Dn",HOS:"Os",JOE:"Jl",AMO:"Am",OBA:"Ob",JON:"Jn",MIC:"Mq",NAH:"Na",HAB:"Hc",ZEP:"Sf",HAG:"Ag",ZEC:"Zc",MAL:"Ml",MAT:"Mt",MAR:"Mc",LUK:"Lc",JOH:"Jo",ACT:"At",ROM:"Rm","1CO":"1Co","2CO":"2Co",GAL:"Gl",EPH:"Ef",PHI:"Fp",COL:"Cl","1TH":"1Ts","2TH":"2Ts","1TI":"1Tm","2TI":"2Tm",TIT:"Tt",PHM:"Fm",HEB:"Hb",JAM:"Tg","1PE":"1Pe","2PE":"2Pe","1JO":"1Jo","2JO":"2Jo","3JO":"3Jo",JUD:"Jd",REV:"Ap"};
+export function BiblePage({openPresentation}:{openPresentation:(id:string)=>void}){
+const studio=window.studio;const [books,setBooks]=useState<BibleBook[]>([]);const [book,setBook]=useState("GEN");const [chapter,setChapter]=useState(1);const [query,setQuery]=useState("");const [search,setSearch]=useState("");const [verses,setVerses]=useState<BibleVerse[]>([]);const [chosen,setChosen]=useState<string[]>([]);const [group,setGroup]=useState(1);const [showRef,setShowRef]=useState(true);const [status,setStatus]=useState("");const [showChapters,setShowChapters]=useState(true);
+useEffect(()=>{void studio?.bible.books().then(r=>{if(r.ok)setBooks(r.value);else setStatus("Não foi possível carregar a edição offline.");}).catch(()=>setStatus("Não foi possível carregar a edição offline."));},[studio]);
+useEffect(()=>{let active=true;const req=search?studio?.bible.search(search):studio?.bible.chapter(book,chapter);void req?.then(r=>{if(!active)return;if(r.ok){setVerses(r.value);setChosen([]);setStatus("");}else setStatus("Não foi possível consultar a passagem.");}).catch(()=>{if(active)setStatus("Não foi possível consultar a passagem.");});return()=>{active=false;};},[studio,book,chapter,search]);
+const selected=useMemo(()=>verses.filter(v=>chosen.includes(key(v))),[verses,chosen]);const active=books.find(b=>b.id===book);
+async function publish(live:boolean){if(!selected.length)return;const slides=[];for(let i=0;i<selected.length;i+=group){const part=selected.slice(i,i+group);const text=part.map(v=>showRef?`${ref(v)}\n${v.text}`:v.text).join("\n\n");slides.push({...newSlide(),size:group>1?44:58,text});}try{const saved=await studio?.presentations.save({version:1,id:crypto.randomUUID(),title:`${ref(selected[0])} · BLIVRE`,mode:"manual",interval:5000,slides});if(!saved?.ok)throw Error();if(live&&!(await studio?.projection.start(saved.value.id,0))?.ok){setStatus("Slides salvos, mas não foi possível iniciar a projeção.");return;}openPresentation(saved.value.id);}catch{setStatus("Não foi possível gerar os slides.");}}
+return <section className="studio-page bible-page">
+<header className="studio-heading"><div><span className="section-overline">NAVEGAÇÃO BÍBLICA</span><h1>Bíblia</h1><p>Escolha um livro na tabela periódica, depois selecione o capítulo.</p></div><span className="bible-edition">BLIVRE · Offline</span></header>
+<div className="bible-table-panel"><div className="bible-group-legend">{groups.map(g=><span key={g.color}><i className={g.color}/>{g.label}</span>)}</div>
+<div className="bible-periodic-grid">{groups.flatMap(g=>g.ids.map(id=>{const b=books.find(x=>x.id===id);return b?<button key={id} className={`bible-book-cell ${g.color} ${book===id?"selected":""}`} onClick={()=>{setBook(id);setChapter(1);setSearch("");setShowChapters(true);}}><strong>{short[id]??b.name.slice(0,2)}</strong><span>{b.name}</span></button>:null;}))}</div>
+<div className="bible-chapter-heading"><div><strong>{active?.name??"Livro"} {chapter}</strong><span>{active?.chapters.length??0} capítulos</span></div><button onClick={()=>setShowChapters(v=>!v)}>{showChapters?"Ocultar capítulos":"Ver capítulos"}</button></div>
+{showChapters&&<div className="bible-chapter-grid">{active?.chapters.map(n=><button key={n} className={chapter===n?"selected":""} onClick={()=>{setChapter(n);setSearch("");}}>{n}</button>)}</div>}</div>
+<div className="presentation-editor bible-reading-panel"><form className="studio-actions" onSubmit={e=>{e.preventDefault();setSearch(query.trim());}}><label>Pesquisar palavra, expressão ou referência <input value={query} maxLength={120} placeholder="João 3:16" onChange={e=>setQuery(e.target.value)}/></label><button type="submit">Pesquisar</button>{search&&<button type="button" onClick={()=>{setQuery("");setSearch("");}}>Voltar ao capítulo</button>}</form>
+<div className="studio-fields"><label>Versículos por slide <select value={group} onChange={e=>setGroup(Number(e.target.value))}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={showRef} onChange={e=>setShowRef(e.target.checked)}/> Incluir referências</label></div>
+<div className="studio-actions"><button disabled={!verses.length} onClick={()=>setChosen(verses.map(key))}>Selecionar todos</button><button disabled={!selected.length} onClick={()=>void studio?.storage.copyReference(selected.map(ref).join("; ")).then(r=>setStatus(r.ok?"Referências copiadas.":"Falha ao copiar referências."))}>Copiar referências</button><button disabled={!selected.length} onClick={()=>void publish(false)}>Gerar slides editáveis</button><button disabled={!selected.length} onClick={()=>void publish(true)}>Projetar seleção</button></div>
+<div className="bible-verses">{verses.map(v=><label key={key(v)}><input type="checkbox" checked={chosen.includes(key(v))} onChange={e=>setChosen(list=>e.target.checked?[...list,key(v)]:list.filter(x=>x!==key(v)))}/><span><strong>{ref(v)}</strong> · {v.text}</span></label>)}</div>{!verses.length&&search&&<p>Nenhum resultado nesta edição.</p>}<p role="status">{status}</p><small>Bíblia Livre, edição de fevereiro de 2018. © Diego Santos, Mario Sérgio e Marco Teles. CC BY 4.0 · fonte eBible.org.</small></div></section>;
 }
