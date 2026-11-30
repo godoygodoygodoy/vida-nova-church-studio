@@ -94,7 +94,18 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
     } catch { setStatus("Não foi possível usar a música. Confira se ela tem slides salvos."); }
   }
 
-  function addSection(name: string) {\n    if (!draft) return;\n    setDraft({ ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), name, slides: [""] }] });\n  }\n  function organizeLyrics() {\n    if (!draft) return;\n    const slides = lyricsInput.split(/\\n\\s*\\n/g).map((part) => part.trim()).filter(Boolean);\n    if (!slides.length) { setStatus("Digite ou cole a letra antes de organizar."); return; }\n    setDraft({ ...draft, sections: [{ id: crypto.randomUUID(), name: "Letra", slides }] });\n    setStatus(`${slides.length} partes de letra organizadas em slides.`);\n  }\n  function updateSection(index: number, change: (section: SongSection) => SongSection) {
+  function addSection(name: string) {
+    if (!draft) return;
+    setDraft({ ...draft, sections: [...draft.sections, { id: crypto.randomUUID(), name, slides: [""] }] });
+  }
+  function organizeLyrics() {
+    if (!draft) return;
+    const slides = lyricsInput.split(/\n\s*\n/g).map((part) => part.trim()).filter(Boolean);
+    if (!slides.length) { setStatus("Digite ou cole a letra antes de organizar."); return; }
+    setDraft({ ...draft, sections: [{ id: crypto.randomUUID(), name: "Letra", slides }] });
+    setStatus(`${slides.length} partes de letra organizadas em slides.`);
+  }
+  function updateSection(index: number, change: (section: SongSection) => SongSection) {
     if (draft) setDraft({ ...draft, sections: draft.sections.map((item, i) => index === i ? change(item) : item) });
   }
   function move(index: number, change: number) {
