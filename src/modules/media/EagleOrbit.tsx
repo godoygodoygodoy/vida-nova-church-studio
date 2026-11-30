@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AmbientLight, Box3, DirectionalLight, Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import eagleUrl from "../../assets/3d/vida_nova_aguia.glb?url";
+import eagleUrl from "../../../assets/3d/vida_nova_aguia.glb?url";
 export function EagleOrbit(){
  const canvas=useRef<HTMLCanvasElement>(null); const [failed,setFailed]=useState(false);
  useEffect(()=>{const el=canvas.current;if(!el)return;let renderer:WebGLRenderer;
