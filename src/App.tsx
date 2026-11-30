@@ -128,7 +128,6 @@ function OperatorApp() {
                 </div>
 
                 <EagleOrbit />
-                </div>
               </section>
 
               <section className="quick-section">
