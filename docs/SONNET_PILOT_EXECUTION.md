@@ -80,6 +80,14 @@ The upstream contract uses timed Line[], a motion-value playback clock, current 
 - Typecheck, automated tests, renderer smoke test and Windows packaging pass.
 - Attribution, AGPL-3.0 notices and corresponding-source obligations are reviewed before any public Beta distribution.
 
-## Explicitly not completed by this document
+## Implemented preview
 
-This document is an implementation brief and verified architecture audit. It does not claim that Sonnet has been imported, mounted, rendered, tested, or packaged in VNCS.
+Lyrics Studio loads the pinned Folia `SonnetPixiRuntime` and `compileSonnetProgram` on demand. Vite resolves both from the submodule, including the original scene construction, typography, camera, effects, transition evaluation, icon textures, shaders, and default tuning. The upstream files are unchanged. The host uses PixiJS 8.21.0, Framer Motion 13.4.3, Pretext 0.0.9, and Lucide React 1.48.0. Pixi's CSP compatibility entry point leaves the Electron CSP intact.
+
+The VNCS React host owns mounting, disposal, error feedback, the theme, and the time source. Each manual command seeks to the selected line's authored time and renders one frame. This validates scene evaluation at controlled timestamps. Continuous manual animation and playback transport belong to the live-session step. Blank lines are skipped by the preview compiler without rewriting other timestamps. VNCS passes no audio power or frequency bands without an audio source. The existing audio-file preview remains local to Lyrics Studio.
+
+The dependency boundary excludes Folia's application shell, settings panels, audio player, provider services, and cloud features. The source revision, attribution, and AGPL-3.0 text are tracked in `vendor/folia`. The local installer includes the license and provenance notice. Before distributing a build, review the corresponding source for the combined work, including host adaptations and the scripts needed to build it.
+
+## Remaining live-session work
+
+Add a validated main-process lyric session, sequenced IPC updates, and a snapshot read for window recovery. Mount Sonnet on the congregation output, keep the return layout independent, and test reload, stale updates, and monitor changes using the Sonnet session itself. Connect pause, resume, stop, continuous transitions, and tuning persistence to that session. Add optional synchronization with the real VNCS player after the manual transport is stable. Review legibility and motion visually on a physical telão before a Beta.

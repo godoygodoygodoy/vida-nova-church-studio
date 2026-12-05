@@ -33,7 +33,7 @@ async function connect(hash) {
   const socket = new WebSocket(tab.webSocketDebuggerUrl);
   await once(socket, "open");
   let id = 0;
-  function evaluate(expression) {
+  function request(method, params) {
     const next = ++id;
     const reply = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Tempo limite de avaliação.")), 5000);
@@ -43,13 +43,17 @@ async function connect(hash) {
         clearTimeout(timer);
         socket.removeEventListener("message", receive);
         if (value.error || value.result.exceptionDetails) reject(new Error(JSON.stringify(value)));
-        else resolve(value.result.result.value);
+        else resolve(value.result);
       });
     });
-    socket.send(JSON.stringify({ id: next, method: "Runtime.evaluate",
-      params: { expression, awaitPromise: true, returnByValue: true } }));
+    socket.send(JSON.stringify({ id: next, method, params }));
     return reply;
   }
+  async function evaluate(expression) {
+    const response = await request("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    return response.result.value;
+  }
+  evaluate.capture = async (clip) => (await request("Page.captureScreenshot", { format: "png", clip })).data;
   return { evaluate, close: () => socket.close() };
 }
 
@@ -93,6 +97,65 @@ async function main() {
     slides: [slide, { ...slide, id: randomUUID(), text: "Segundo slide de teste" }] };
   await launch(async (evaluate, attach) => {
     assert.equal(await evaluate("typeof require"), "undefined");
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el => el.textContent.includes('Lyrics Studio')).click()");
+    await retry(async () => assert.equal(await evaluate(`(() => {
+      const button = [...document.querySelectorAll('.lyrics-mode-picker button')].find(el => el.textContent === 'Sonnet (Folia)');
+      button?.click();
+      return !!button;
+    })()`), true));
+    await retry(async () => assert.equal(await evaluate(
+      "document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0"
+    ), true));
+    const sonnetClip = await evaluate(`(() => {
+      const { left, top, width, height } = document.querySelector('.sonnet-preview canvas').getBoundingClientRect();
+      return { x: left + 20, y: top + 20, width: width - 40, height: height - 40, scale: 1 };
+    })()`);
+    const firstSonnetFrame = await evaluate.capture(sonnetClip);
+    await evaluate("document.querySelector('.lyrics-manual-transport button:last-child').click()");
+    await retry(async () => assert.match(await evaluate("document.querySelector('.lyrics-manual-transport span').textContent"), /2 \/ 4/));
+    await retry(async () => assert.notEqual(await evaluate.capture(sonnetClip), firstSonnetFrame));
+    await evaluate("document.querySelector('.lyrics-manual-transport button:first-child').click()");
+    await retry(async () => assert.match(await evaluate("document.querySelector('.lyrics-manual-transport span').textContent"), /1 \/ 4/));
+    await evaluate(`(() => {
+      const select = document.querySelector('.lyrics-transport select');
+      select.value = '3';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await retry(async () => assert.match(await evaluate("document.querySelector('.lyrics-manual-transport span').textContent"), /4 \/ 4/));
+    await evaluate(`(() => {
+      const frame = document.querySelector('.lyrics-preview-frame');
+      Object.assign(frame.style, { width: '640px', height: '360px', minHeight: '0', boxSizing: 'content-box' });
+      const input = document.querySelector('input[accept=".lrc,.vtt,.ttml"]');
+      const data = new DataTransfer();
+      const lyrics = Array.from({ length: 160 }, (_, index) =>
+        '[' + Math.floor(index / 15) + ':' + String(index * 4 % 60).padStart(2, '0') + '.00]Linha de teste ' + (index + 1)
+      ).join('\\n');
+      data.items.add(new File([lyrics], 'ensaio.lrc'));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await retry(async () => assert.equal(await evaluate(`(() => {
+      const canvas = document.querySelector('[data-sonnet-status=ready] canvas');
+      return canvas?.clientWidth === 640 && canvas.clientHeight === 360 &&
+        document.querySelector('.lyrics-transport select')?.options.length === 161;
+    })()`), true));
+    await evaluate("document.querySelector('.lyrics-mode-picker button:first-child').click()");
+    await retry(async () => assert.equal(await evaluate("!!document.querySelector('.sonnet-preview')"), false));
+    await evaluate(`(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
+      };
+      window.restoreSonnetTestContext = () => { HTMLCanvasElement.prototype.getContext = getContext; };
+      document.querySelector('.lyrics-mode-picker button:last-child').click();
+    })()`);
+    try {
+      await retry(async () => assert.equal(await evaluate(
+        "!!document.querySelector('[data-sonnet-status=error] [role=alert]')"
+      ), true));
+    } finally {
+      await evaluate("window.restoreSonnetTestContext(); delete window.restoreSonnetTestContext");
+    }
     const bible = await evaluate("window.studio.bible.search('João 3:16')");
     assert.ok(bible.ok && bible.value.some((verse) => verse.book === "JOH" && verse.number === "16"));
     const range = await evaluate("window.studio.bible.search('João 3:16-18')");

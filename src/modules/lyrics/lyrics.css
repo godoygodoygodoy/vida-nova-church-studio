@@ -50,3 +50,7 @@
 
 .lyrics-import-actions{display:flex;gap:8px;flex-wrap:wrap}
 .lyrics-audio{width:100%;max-width:560px;accent-color:#a300e6}
+
+.sonnet-preview,.sonnet-preview-canvas{width:100%;height:100%}
+.sonnet-preview{position:relative}
+.sonnet-preview>p{position:absolute;inset:1rem auto auto 1rem;margin:0}

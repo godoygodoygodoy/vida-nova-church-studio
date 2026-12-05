@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SonnetPreview } from "./SonnetPreview";
 import { parseLrc, parseTtml, parseVtt } from "./parser";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
 import type { LyricDocument, LyricVisualizerMode } from "./types";
@@ -12,7 +13,7 @@ const demoLyrics = `[ti:Uma nova canção]
 
 export function LyricsStudioPage() {
   const [document, setDocument] = useState<LyricDocument>(() => parseLrc(demoLyrics));
-  const [mode, setMode] = useState<LyricVisualizerMode>("luminous");
+  const [mode, setMode] = useState<LyricVisualizerMode | "sonnet">("luminous");
   const [time, setTime] = useState(2);
   const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
@@ -21,7 +22,7 @@ export function LyricsStudioPage() {
   const frameRef = useRef<number>(0);
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
-  const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode }), [mode]);
+  const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode: mode === "sonnet" ? defaultLyricVisualizerSettings.mode : mode }), [mode]);
   const currentLineIndex = document.lines.reduce((active, line, index) => line.startTime <= time ? index : active, -1);
 
   function stepLine(delta: -1 | 1) {
@@ -64,19 +65,30 @@ export function LyricsStudioPage() {
 
   return <section className="studio-page lyrics-studio">
     <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
-      <p>Prévia experimental do VNCS. Os renderizadores originais do Folia ainda não estão ativos nesta tela.</p></div>
+      <p>Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0.</p></div>
       <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
     <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
       {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
         title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
+      <button aria-pressed={mode === "sonnet"} onClick={() => setMode("sonnet")}>Sonnet (Folia)</button>
     </div>
     <div className="lyrics-preview-frame">
-      <LyricsVisualizer document={document} time={time} settings={settings}
-        currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />
+      {mode === "sonnet" ? <SonnetPreview document={document} time={time} /> : <LyricsVisualizer document={document} time={time} settings={settings}
+        currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />}
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
     {playbackMode === "manual" && <div className="studio-actions lyrics-manual-transport"><button disabled={currentLineIndex <= 0} onClick={() => stepLine(-1)}>Verso anterior</button><span>{Math.max(0, currentLineIndex + 1)} / {document.lines.length}</span><button disabled={currentLineIndex >= document.lines.length - 1} onClick={() => stepLine(1)}>Próximo verso</button></div>}
+    {mode === "sonnet" && playbackMode === "manual" && <label className="lyrics-transport">
+      Linha da letra
+      <select value={currentLineIndex} onChange={(event) => {
+        const line = document.lines[Number(event.target.value)];
+        if (line) setTime(line.startTime);
+      }}>
+        <option value={-1} disabled>Selecione uma linha</option>
+        {document.lines.map((line, index) => <option key={line.id} value={index}>{index + 1}. {line.text}</option>)}
+      </select>
+    </label>}
     <div className="lyrics-transport">
       <label>Tempo <input type="range" min={0} max={Math.max(1, document.duration)} step={0.01} value={Math.min(time, document.duration)}
         onChange={(event) => setTime(Number(event.target.value))} /></label>

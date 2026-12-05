@@ -22,4 +22,4 @@ The upstream README also states that the source is intended for personal study, 
 
 ## Import status
 
-This commit establishes provenance and license tracking only. It does not claim that Folia's renderer code has already been copied or integrated. The renderer port will be performed in dependency-closed slices and validated by VNCS builds/tests before the old placeholder renderer is removed.
+The Lyrics Studio preview builds the original Sonnet runtime and its program compiler directly from the pinned source tree. [The pilot notes](../../docs/SONNET_PILOT_EXECUTION.md) record the scope and host adaptations. To reproduce the preview build from source, initialize the pinned submodule with `git submodule update --init --recursive` before running `npm ci` and `npm run build`.
