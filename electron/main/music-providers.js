@@ -22,11 +22,14 @@ function createMusicSearch(providers, options = {}) {
     ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
 
   if (!Array.isArray(providers) || providers.some((provider) =>
-    !provider || typeof provider.searchMetadata !== "function" ||
-    typeof provider.id !== "string" || !provider.id.trim() ||
-    typeof provider.name !== "string" || !provider.name.trim())) {
-    throw new TypeError("Cada provedor precisa declarar id, name e searchMetadata.");
+    !provider || typeof provider.searchMetadata !== "function")) {
+    throw new TypeError("Cada provedor precisa declarar searchMetadata.");
   }
+  const configuredProviders = providers.map((provider, index) => ({
+    ...provider,
+    id: typeof provider.id === "string" && provider.id.trim() ? provider.id.trim() : `provider-${index + 1}`,
+    name: typeof provider.name === "string" && provider.name.trim() ? provider.name.trim() : `Provedor ${index + 1}`,
+  }));
 
   return async function searchMetadata(query, options = {}) {
     if (typeof query !== "string" || query.trim().length < 2 || query.length > 120) {
@@ -36,7 +39,7 @@ function createMusicSearch(providers, options = {}) {
     const externalSignal = options?.signal;
     if (externalSignal?.aborted) throw new Error("Pesquisa cancelada.");
 
-    const responses = await Promise.allSettled(providers.map(async (provider) => {
+    const responses = await Promise.allSettled(configuredProviders.map(async (provider) => {
       const controller = new AbortController();
       const abortFromCaller = () => controller.abort(externalSignal?.reason);
       externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -45,7 +48,7 @@ function createMusicSearch(providers, options = {}) {
         const matches = await provider.searchMetadata(normalizedQuery, { signal: controller.signal });
         if (!Array.isArray(matches)) throw new Error("O provedor retornou uma resposta inválida.");
         return matches.slice(0, MAX_RESULTS_PER_PROVIDER)
-          .map((match) => normalizeMatch(match, provider, providers.indexOf(provider)))
+          .map((match) => normalizeMatch(match, provider, configuredProviders.indexOf(provider)))
           .filter(Boolean);
       } finally {
         clearTimeout(timeout);
