@@ -21,6 +21,7 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     constructor(options) {
       super();
       this.bounds = options;
+      this.loads = 0;
       createdWindows.push(this);
       this.webContents = new EventEmitter();
       this.webContents.mainFrame = {};
@@ -33,7 +34,7 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     setFullScreen() {}
     isDestroyed() { return false; }
     close() { this.emit("closed"); }
-    async loadURL(url) { this.webContents.mainFrame.url = url; }
+    async loadURL(url) { this.loads++; this.webContents.mainFrame.url = url; }
   }
   const operator = new TestWindow(displays[0].bounds);
   const handlers = new Map();
@@ -79,6 +80,19 @@ test("a disconnected telão pauses advance and reconnects without losing the sli
     const screenWindow = createdWindows.find((window) => window.bounds.x === 900);
     assert.ok(screenWindow, "telão reposicionado após alteração das métricas do monitor");
     assert.deepEqual(screenWindow.bounds, resized.bounds);
+
+    invoke("projection:command", "resume");
+    const beforeCrash = screenWindow.loads;
+    screenWindow.webContents.emit("render-process-gone", {}, { reason: "crashed" });
+    assert.equal(screenWindow.loads, beforeCrash + 1);
+    const outputFrame = screenWindow.webContents.mainFrame;
+    const resubscribed = handlers.get("projection:state")({ sender: screenWindow.webContents, senderFrame: outputFrame });
+    assert.equal(resubscribed.value.current.id, slide.id);
+    assert.equal(resubscribed.value.paused, true);
+    screenWindow.webContents.emit("render-process-gone", {}, { reason: "crashed" });
+    assert.deepEqual(invoke("projection:state").value.outputs, ["stage"]);
+    assert.equal(invoke("projection:state").value.current.id, slide.id);
+    assert.ok(invoke("projection:show", "screen").value.outputs.includes("screen"));
 
     assert.equal(handlers.get("projection:command")("output", "next").code, "FORBIDDEN");
     invoke("projection:command", "stop");

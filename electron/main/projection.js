@@ -58,18 +58,34 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
         additionalArguments: ["--vncs-output"] },
     });
     windows.set(role, window);
+    const url = `${operatorURL}#output-${role}`;
+    let recovered = false;
+    function loadOutput() {
+      void window.loadURL(url).catch((error) => {
+        if (windows.get(role) !== window || window.isDestroyed() || error.code === "ERR_ABORTED") return;
+        console.error("Falha ao abrir saída de projeção.", error);
+        window.close();
+      });
+    }
     window.webContents.on("will-navigate", (event) => event.preventDefault());
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    window.webContents.on("render-process-gone", (_event, details) => {
+      if (windows.get(role) !== window || window.isDestroyed() || details.reason === "clean-exit") return;
+      if (role === "screen") live.command("pause");
+      if (recovered) {
+        window.close();
+        return;
+      }
+      recovered = true;
+      loadOutput();
+    });
     window.on("closed", () => {
       if (windows.get(role) !== window) return;
       windows.delete(role);
       requested.delete(role);
       broadcast();
     });
-    void window.loadURL(`${operatorURL}#output-${role}`).catch((error) => {
-      console.error("Falha ao abrir saída de projeção.", error);
-      if (!window.isDestroyed()) window.close();
-    });
+    loadOutput();
     broadcast();
   }
   function topology() {
