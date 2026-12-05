@@ -11,6 +11,7 @@ const { registerProjection } = require("./projection");
 const { registerBibleHandlers } = require("./bible");
 const { registerServiceHandlers } = require("./services");
 const { searchMusic } = require("./musicbrainz");
+const { createMusicSearch } = require("./music-providers");
 const { runStorageCommand } = require("./storage-command");
 const { registerStorageHandlers } = require("./storage-ipc");
 
@@ -111,7 +112,8 @@ app.whenReady().then(() => {
   registerMotionHandlers(ipcMain, isOperator, getDatabase, validId);
   registerMediaProtocol(protocol, getDatabase, app.getPath("userData"));
   registerBibleHandlers(ipcMain, isOperator);
-  registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMusic);
+  const searchMetadata = createMusicSearch([{ searchMetadata: searchMusic }]);
+  registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMetadata);
   ipcMain.handle("songs:search-google", async (event, query) => {
     if (!isOperator(event)) return { ok: false, code: "FORBIDDEN" };
     if (typeof query !== "string" || query.trim().length < 2 || query.length > 120) {
