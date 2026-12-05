@@ -11,7 +11,7 @@
     "test": "node --test tests/*.test.cjs",
     "test:desktop": "node tests/desktop-smoke.cjs",
     "storage": "electron . --storage",
-    "pre-dist:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-windows-icon.ps1",
+    "predist:win": "powershell -NoProfile -File scripts/create-windows-icon.ps1",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
   },
   "build": {

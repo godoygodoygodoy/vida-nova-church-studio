@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+assets/branding/vncs.ico
 
 *.log
 .env
