@@ -40,7 +40,8 @@ async function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     backgroundColor: "#0b0912",
-    title: "Vida Nova Church Studio",\n    icon: join(app.getAppPath(), "assets/branding/vncs.png"),
+    title: "Vida Nova Church Studio",
+    icon: join(app.getAppPath(), "assets/branding/vncs.png"),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
