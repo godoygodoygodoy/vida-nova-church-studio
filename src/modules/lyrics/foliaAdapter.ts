@@ -1,15 +1,34 @@
 /**
  * VNCS -> Folia compatibility boundary.
  *
- * Upstream types are imported from the pinned submodule, never copied into VNCS.
- * Keep host-specific persistence and player state out of the upstream source tree.
+ * The structural contract below mirrors the relevant fields of Folia's
+ * src/types.ts at a82d000d077e4731427bff895db5dc6b3c3c8c7b.
+ * It is intentionally local: importing Folia's application-wide types.ts would
+ * pull unrelated app types into VNCS and create avoidable dependency coupling.
+ * Keep host persistence and player state out of the upstream source tree.
  */
-import type { Line } from "../../../vendor/folia-source/src/types";
 import type { LyricDocument, LyricLine } from "./types";
 
+export type FoliaTimedWord = {
+  text: string;
+  startTime: number;
+  endTime: number;
+  syllables?: Array<{ text: string; startTime: number; endTime: number }>;
+};
+
+export type FoliaTimedLine = {
+  id?: string;
+  fullText: string;
+  startTime: number;
+  endTime: number;
+  words: FoliaTimedWord[];
+  translation?: string;
+  isChorus?: boolean;
+};
+
 /** Convert a VNCS lyric document to the timed-line contract consumed by Folia renderers. */
-export function toFoliaLines(document: LyricDocument): Line[] {
-  return document.lines.map((line: LyricLine): Line => ({
+export function toFoliaLines(document: LyricDocument): FoliaTimedLine[] {
+  return document.lines.map((line: LyricLine): FoliaTimedLine => ({
     id: line.id,
     fullText: line.text,
     startTime: line.startTime,
@@ -37,7 +56,7 @@ export function toFoliaLines(document: LyricDocument): Line[] {
  * Find the line Folia should consider current for a playback time in seconds.
  * Returns -1 for an empty document and the last line after the final lyric.
  */
-export function getFoliaCurrentLineIndex(lines: readonly Line[], time: number): number {
+export function getFoliaCurrentLineIndex(lines: readonly FoliaTimedLine[], time: number): number {
   if (lines.length === 0) return -1;
 
   const safeTime = Number.isFinite(time) ? Math.max(0, time) : 0;
