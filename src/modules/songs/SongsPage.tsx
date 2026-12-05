@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Song, SongMatch, SongSection, SongSlideTiming } from "../../shared/ipc/services";
 import type { PresentationRecord } from "../../shared/ipc/presentations";
 import { newSlide } from "../presentations/PresentationEditor";
+import { moveSongSlide, splitLyricsIntoSlides } from "./lyrics-format";
 
 const sectionNames = ["Introdução", "Verso", "Pré-refrão", "Refrão", "Ponte", "Encerramento"];
 const freshSong = (): Song => ({
@@ -23,6 +24,7 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
   const [presentations, setPresentations] = useState<PresentationRecord[]>([]);
   const [target, setTarget] = useState("");
   const [lyricsInput, setLyricsInput] = useState("");
+  const [linesPerSlide, setLinesPerSlide] = useState<2 | 4>(4);
 
   useEffect(() => {
     void studio?.songs.list().then((result) => {
@@ -100,7 +102,7 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
   }
   function organizeLyrics() {
     if (!draft) return;
-    const slides = lyricsInput.split(/\n\s*\n/g).map((part) => part.trim()).filter(Boolean);
+    const slides = splitLyricsIntoSlides(lyricsInput, linesPerSlide);
     if (!slides.length) { setStatus("Digite ou cole a letra antes de organizar."); return; }
     setDraft({ ...draft, sections: [{ id: crypto.randomUUID(), name: "Letra", slides }] });
     setStatus(`${slides.length} partes de letra organizadas em slides.`);
@@ -160,7 +162,7 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
         </div>
         <label>Observações <textarea value={draft.notes} maxLength={4000} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} /></label>
         {draft.source && <small>Metadados de {draft.source.provider} · {draft.source.id}</small>}
-        <section className="song-lyrics-composer">\n          <div><span className="section-overline">EDITOR DE LETRAS</span><h2>Digite ou cole a letra</h2><p>Separe as partes com uma linha em branco. Depois organize cada parte em um slide e ajuste os versos manualmente.</p></div>\n          <textarea aria-label="Letra completa da música" rows={9} maxLength={250000} placeholder={"Digite ou cole aqui a letra da música...\n\nVerso\n\nRefrão"} value={lyricsInput} onChange={(event) => setLyricsInput(event.target.value)} />\n          <div className="studio-actions"><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>\n        </section>\n        <h2>Seções e slides</h2>\n        <div className="song-section-presets">{sectionNames.map((name) => <button type="button" key={name} onClick={() => addSection(name)}>+ {name}</button>)}</div>
+        <section className="song-lyrics-composer">\n          <div><span className="section-overline">EDITOR DE LETRAS</span><h2>Digite ou cole a letra</h2><p>Separe as partes com uma linha em branco. Depois organize cada parte em um slide e ajuste os versos manualmente.</p></div>\n          <textarea aria-label="Letra completa da música" rows={9} maxLength={250000} placeholder={"Digite ou cole aqui a letra da música...\n\nVerso\n\nRefrão"} value={lyricsInput} onChange={(event) => setLyricsInput(event.target.value)} />\n          <div className="studio-actions"><label>Quebra automática <select value={linesPerSlide} onChange={(event) => setLinesPerSlide(Number(event.target.value) as 2 | 4)}><option value={2}>A cada 2 linhas</option><option value={4}>A cada 4 linhas</option></select></label><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>\n        </section>\n        <h2>Seções e slides</h2>\n        <div className="song-section-presets">{sectionNames.map((name) => <button type="button" key={name} onClick={() => addSection(name)}>+ {name}</button>)}</div>
         {draft.sections.map((section, index) => <section key={section.id} className="studio-record">
           <label>Nome da seção <input list="song-sections" maxLength={120} value={section.name}
             onChange={(event) => updateSection(index, (item) => ({ ...item, name: event.target.value }))} /></label>
@@ -177,8 +179,11 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
                   if (event.target.validity.valid && event.target.value) patchTiming(index, slideIndex, { duration: Number(event.target.value) });
                 }} /></label>
             </div>}
-            <button onClick={() => updateSection(index, (item) => ({ ...item, slides: item.slides.filter((_, position) => position !== slideIndex),
-              timing: item.timing?.filter((_, position) => position !== slideIndex) }))}>Remover slide</button>
+            <div className="studio-actions">
+              <button disabled={slideIndex === 0} onClick={() => updateSection(index, (item) => moveSongSlide(item, slideIndex, -1))}>Mover slide para cima</button>
+              <button disabled={slideIndex === section.slides.length - 1} onClick={() => updateSection(index, (item) => moveSongSlide(item, slideIndex, 1))}>Mover slide para baixo</button>
+              <button onClick={() => updateSection(index, (item) => ({ ...item, slides: item.slides.filter((_, position) => position !== slideIndex), timing: item.timing?.filter((_, position) => position !== slideIndex) }))}>Remover slide</button>
+            </div>
           </div>)}
           <div className="studio-actions">
             <button onClick={() => updateSection(index, (item) => ({ ...item, slides: [...item.slides, ""] }))}>Adicionar slide</button>
