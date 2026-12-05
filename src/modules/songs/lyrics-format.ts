@@ -22,7 +22,7 @@ export function moveSongSlide(section: SongSection, index: number, delta: -1 | 1
   const slides = [...section.slides];
   [slides[index], slides[target]] = [slides[target], slides[index]];
   if (!section.timing) return { ...section, slides };
-  const timing = [...section.timing];
+  const timing = section.slides.map((_, position) => section.timing?.[position] ?? null);
   [timing[index], timing[target]] = [timing[target], timing[index]];
   return { ...section, slides, timing };
 }

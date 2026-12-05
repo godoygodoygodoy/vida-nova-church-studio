@@ -18,3 +18,14 @@ test("moving a slide keeps its custom timing attached", () => {
   assert.deepEqual(section.slides, ["first", "second", "third"]);
   assert.equal(moveSongSlide(section, 0, -1), section);
 });
+
+test("moving a slide with a short timing array preserves valid persisted defaults", () => {
+  const { validSong } = require("../electron/main/services");
+  const { randomUUID } = require("node:crypto");
+  const section = { id: randomUUID(), name: "Verso", slides: ["one", "two", "three"],
+    timing: [{ advance: "automatic", duration: 2500 }] };
+  const moved = moveSongSlide(section, 0, 1);
+  assert.deepEqual(moved.timing, [null, section.timing[0], null]);
+  assert.equal(validSong({ id: randomUUID(), title: "Song", artist: "", composer: "", key: "", notes: "",
+    mode: "custom", interval: 5000, sections: [moved] }), true);
+});
