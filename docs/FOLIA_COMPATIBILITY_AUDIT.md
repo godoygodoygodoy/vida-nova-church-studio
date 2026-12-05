@@ -48,7 +48,7 @@ Upstream `Line` consists of `fullText`, start/end seconds, timed `Word[]`, and o
 - [x] Identified the upstream renderer IDs and the existing VNCS label mismatch.
 - [ ] Copy renderer source/assets into a self-contained vendored snapshot. The current submodule remains the source checkout; it is not a copied snapshot.
 - [ ] Close dependencies for the chosen renderer set and verify the Electron/Vite build.
-- [ ] Complete and test the LyricDocument-to-Folia runtime adapter.
+- [x] Added a typed VNCS LyricDocument-to-Folia timed-line conversion boundary and current-line lookup (not yet wired to the renderer or player).
 - [ ] Connect the VNCS playback clock and audio analysis.
 - [ ] Connect operator controls and the independent projection window.
 - [ ] Import/configure each selected renderer and validate transitions, resize, performance, and packaging.
