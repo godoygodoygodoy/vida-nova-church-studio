@@ -34,7 +34,7 @@ test("all provider failures surface a useful error", async () => {
 });
 
 test("invalid queries and provider definitions are rejected", async () => {
-  assert.throws(() => createMusicSearch([{ searchMetadata() {} }]), /id, name/);
+  assert.throws(() => createMusicSearch([{ id: "invalid" }]), /searchMetadata/);
   const search = createMusicSearch([{ id: "ok", name: "OK", searchMetadata: async () => [] }]);
   await assert.rejects(search(" "), /dois caracteres/);
 });
