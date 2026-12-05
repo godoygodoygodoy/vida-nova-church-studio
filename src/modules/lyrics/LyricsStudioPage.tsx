@@ -14,6 +14,7 @@ export function LyricsStudioPage() {
   const [document, setDocument] = useState<LyricDocument>(() => parseLrc(demoLyrics));
   const [mode, setMode] = useState<LyricVisualizerMode>("luminous");
   const [time, setTime] = useState(2);
+  const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
   const [audioUrl, setAudioUrl] = useState<string>();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -21,6 +22,13 @@ export function LyricsStudioPage() {
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
   const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode }), [mode]);
+  const currentLineIndex = document.lines.reduce((active, line, index) => line.startTime <= time ? index : active, -1);
+
+  function stepLine(delta: -1 | 1) {
+    const next = Math.max(0, Math.min(document.lines.length - 1, currentLineIndex + delta));
+    const line = document.lines[next];
+    if (line) setTime(line.startTime);
+  }
 
   function importAudio(file?: File) {
     if (!file) return;
@@ -66,7 +74,8 @@ export function LyricsStudioPage() {
     <div className="lyrics-preview-frame">
       <LyricsVisualizer document={document} time={time} settings={settings} />
     </div>
-    {audioUrl && <audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={syncAudioFrame} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} />}
+    {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
+    {playbackMode === "manual" && <div className="studio-actions lyrics-manual-transport"><button disabled={currentLineIndex <= 0} onClick={() => stepLine(-1)}>Verso anterior</button><span>{Math.max(0, currentLineIndex + 1)} / {document.lines.length}</span><button disabled={currentLineIndex >= document.lines.length - 1} onClick={() => stepLine(1)}>Próximo verso</button></div>}
     <div className="lyrics-transport">
       <label>Tempo <input type="range" min={0} max={Math.max(1, document.duration)} step={0.01} value={Math.min(time, document.duration)}
         onChange={(event) => setTime(Number(event.target.value))} /></label>
