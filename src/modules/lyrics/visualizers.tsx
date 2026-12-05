@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { LyricDocument, LyricLine, LyricVisualizerMode, LyricVisualizerSettings } from "./types";
 import { getLineGraphemes } from "./graphemes";
+import { previewLineIndex } from "./preview-line";
 import "./lyrics.css";
 
 export const lyricVisualizerModes: { id: LyricVisualizerMode; label: string; description: string }[] = [
@@ -18,6 +19,7 @@ export type LyricsVisualizerProps = {
   document: LyricDocument;
   time: number;
   settings: LyricVisualizerSettings;
+  currentLineIndex?: number;
 };
 
 function lineProgress(line: LyricLine, time: number) {
@@ -37,9 +39,8 @@ function LyricText({ line, time }: { line: LyricLine; time: number }) {
   })}</span>;
 }
 
-export function LyricsVisualizer({ document, time, settings }: LyricsVisualizerProps) {
-  const activeIndex = document.lines.findIndex((line) => time >= line.startTime && time <= line.endTime);
-  const index = activeIndex >= 0 ? activeIndex : document.lines.findIndex((line) => line.startTime > time);
+export function LyricsVisualizer({ document, time, settings, currentLineIndex }: LyricsVisualizerProps) {
+  const index = previewLineIndex(document.lines, time, currentLineIndex);
   const current = index >= 0 ? document.lines[index] : document.lines.at(-1);
   const previous = index > 0 ? document.lines[index - 1] : undefined;
   const next = index >= 0 ? document.lines[index + 1] : undefined;

@@ -64,7 +64,7 @@ export function LyricsStudioPage() {
 
   return <section className="studio-page lyrics-studio">
     <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
-      <p>Prévia dos estilos de letras sincronizadas do VNCS.</p></div>
+      <p>Prévia experimental do VNCS. Os renderizadores originais do Folia ainda não estão ativos nesta tela.</p></div>
       <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
     <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
@@ -72,7 +72,8 @@ export function LyricsStudioPage() {
         title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
     </div>
     <div className="lyrics-preview-frame">
-      <LyricsVisualizer document={document} time={time} settings={settings} />
+      <LyricsVisualizer document={document} time={time} settings={settings}
+        currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
     {playbackMode === "manual" && <div className="studio-actions lyrics-manual-transport"><button disabled={currentLineIndex <= 0} onClick={() => stepLine(-1)}>Verso anterior</button><span>{Math.max(0, currentLineIndex + 1)} / {document.lines.length}</span><button disabled={currentLineIndex >= document.lines.length - 1} onClick={() => stepLine(1)}>Próximo verso</button></div>}
