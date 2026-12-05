@@ -174,6 +174,13 @@ async function main() {
       });
     }
     if (screenDisplay) console.log("Telão aberto na segunda tela detectada. Retorno aberto em janela independente.");
+    await screen("setTimeout(() => location.reload(), 100); true");
+    await delay(300);
+    await retry(async () => {
+      assert.equal((await screen("window.studioOutput.state()")).value.current.id, slide.id);
+      assert.ok((await screen("document.body.innerText")).includes(slide.text));
+    });
+    console.log("Telão recuperou o slide atual após recarga, usando a sessão do processo principal.");
     assert.equal(await screen("document.querySelector('.slide-text > div')?.style.clipPath === 'inset(0px 0% 0px 0%)' || Boolean(document.querySelector('.slide-text > div')?.style.clipPath)"), true);
     assert.equal(await stage("Boolean(document.querySelector('.stage-current')) && !document.querySelector('.slide-text')"), true);
     if (document.slides[0].mediaId) await retry(async () => assert.ok(await screen(
