@@ -3,8 +3,8 @@ const MAX_RESULTS_PER_PROVIDER = 30;
 
 function normalizeText(value) {
   return typeof value === "string"
-    ? value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR")
-      .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim()
+    ? value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR")
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
     : "";
 }
 
