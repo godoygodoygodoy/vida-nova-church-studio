@@ -86,7 +86,7 @@ Lyrics Studio loads the pinned Folia `SonnetPixiRuntime` and `compileSonnetProgr
 
 The VNCS React host owns mounting, disposal, error feedback, the theme, and the time source. Each manual command seeks to the selected line's authored time and renders one frame. This validates scene evaluation at controlled timestamps. Continuous manual animation and playback transport belong to the live-session step. Blank lines are skipped by the preview compiler without rewriting other timestamps. VNCS passes no audio power or frequency bands without an audio source. The existing audio-file preview remains local to Lyrics Studio.
 
-The dependency boundary excludes Folia's application shell, settings panels, audio player, provider services, and cloud features. The source revision, attribution, and AGPL-3.0 text are tracked in `vendor/folia`. The local installer includes the license and provenance notice. Before distributing a build, review the corresponding source for the combined work, including host adaptations and the scripts needed to build it.
+The dependency boundary excludes Folia's application shell, settings panels, audio player, provider services, and cloud features. Sonnet's npm dependencies are build-time inputs. Electron Builder ships the Vite output with the runtime and its assets. The source revision, attribution, and AGPL-3.0 text are tracked in `vendor/folia`; the installer includes the license and provenance notice. Before distributing a build, review the corresponding source for the combined work, including host adaptations and the scripts needed to build it.
 
 ## Remaining live-session work
 
