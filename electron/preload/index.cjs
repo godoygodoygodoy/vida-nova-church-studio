@@ -18,8 +18,25 @@ const output = {
   },
 };
 
+/** @type {import("../../src/shared/ipc/lyrics").LyricsOutputApi} */
+const lyricsOutput = {
+  state: () => ipcRenderer.invoke("lyrics:state"),
+  subscribe(listener) {
+    /** @type {(_event: import("electron").IpcRendererEvent, state: import("../../src/shared/ipc/lyrics").LyricsSnapshot) => void} */
+    const receive = (_event, state) => listener(state);
+    ipcRenderer.on("lyrics:changed", receive);
+    return () => { ipcRenderer.removeListener("lyrics:changed", receive); };
+  },
+};
+
 /** @type {import("../../src/shared/ipc/preferences").StudioApi} */
 const studio = {
+  lyrics: {
+    ...lyricsOutput,
+    start: (document, index) => ipcRenderer.invoke("lyrics:start", document, index),
+    jump: (index) => ipcRenderer.invoke("lyrics:jump", index),
+    command: (action) => ipcRenderer.invoke("lyrics:command", action),
+  },
   storage: {
     info: () => ipcRenderer.invoke("storage:info"),
     backup: () => ipcRenderer.invoke("storage:backup"),
@@ -76,5 +93,5 @@ const studio = {
   },
 };
 
-if (process.argv.includes("--vncs-output")) contextBridge.exposeInMainWorld("studioOutput", output);
+if (process.argv.includes("--vncs-output")) contextBridge.exposeInMainWorld("studioOutput", { ...output, lyrics: lyricsOutput });
 else contextBridge.exposeInMainWorld("studio", studio);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
+import { LyricsLiveControls } from "./LyricsLiveControls";
 import { parseLrc, parseTtml, parseVtt } from "./parser";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
 import type { LyricDocument, LyricVisualizerMode } from "./types";
@@ -95,6 +96,7 @@ export function LyricsStudioPage() {
       <output>{time.toFixed(2)}s / {document.duration.toFixed(2)}s</output>
     </div>
     <p className="lyrics-status" role="status">{message}</p>
-    <p className="lyrics-note">A prévia já aceita LRC, Enhanced LRC, WebVTT e TTML. A reprodução sincronizada com áudio e a integração ao fluxo de culto ainda serão conectadas.</p>
+    <LyricsLiveControls document={document} index={currentLineIndex} canStart={mode === "sonnet" && playbackMode === "manual"} />
+    <p className="lyrics-note">Letras em LRC, Enhanced LRC, WebVTT e TTML. A projeção Sonnet usa avanço manual.</p>
   </section>;
 }

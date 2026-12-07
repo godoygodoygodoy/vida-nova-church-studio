@@ -3,7 +3,9 @@ import { toFoliaLines } from "./foliaAdapter";
 import type { SonnetInstance } from "vncs-sonnet-runtime";
 import type { LyricDocument } from "./types";
 
-export function SonnetPreview({ document, time }: { document: LyricDocument; time: number }) {
+export function SonnetPreview({ document, time, fontScale = 1 }: {
+  document: LyricDocument; time: number; fontScale?: number;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<SonnetInstance | null>(null);
   const latestTime = useRef(time);
@@ -14,6 +16,7 @@ export function SonnetPreview({ document, time }: { document: LyricDocument; tim
     try {
       runtime.current?.render(time);
     } catch (error) {
+      runtime.current = null;
       console.error("Sonnet frame", error);
       setStatus("error");
     }
@@ -31,7 +34,7 @@ export function SonnetPreview({ document, time }: { document: LyricDocument; tim
         if (!lines.length) throw new Error("Sonnet requires lyric text");
         const { mountSonnet } = await import("vncs-sonnet-runtime");
         if (controller.signal.aborted) return;
-        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal);
+        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal, fontScale);
         if (controller.signal.aborted) {
           instance.destroy();
           return;
@@ -52,10 +55,10 @@ export function SonnetPreview({ document, time }: { document: LyricDocument; tim
       runtime.current = null;
       instance?.destroy();
     };
-  }, [document]);
+  }, [document, fontScale]);
 
   return <div className="sonnet-preview" data-sonnet-status={status}>
-    <div ref={host} className="sonnet-preview-canvas" />
+    <div ref={host} className="sonnet-preview-canvas" style={{ visibility: status === "error" ? "hidden" : undefined }} />
     {status === "loading" && <p role="status">Carregando Sonnet…</p>}
     {status === "error" && <p role="alert">Não foi possível renderizar a prévia Sonnet neste dispositivo.</p>}
   </div>;

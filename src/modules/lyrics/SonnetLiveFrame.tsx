@@ -1,0 +1,23 @@
+import { useEffect, useState } from "react";
+import type { LyricsSession } from "../../shared/ipc/lyrics";
+import { SonnetPreview } from "./SonnetPreview";
+import "./lyrics.css";
+
+export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
+  const [time, setTime] = useState(session.time);
+  useEffect(() => {
+    const line = session.document.lines[session.index];
+    const next = session.document.lines[session.index + 1];
+    const end = Math.max(line.startTime, Math.min(line.endTime, (next?.startTime ?? Infinity) - 0.001));
+    let frame = 0;
+    function tick() {
+      const elapsed = session.paused ? 0 : Math.max(0, performance.timeOrigin + performance.now() - session.changedAt) / 1000;
+      const position = Math.min(end, session.time + elapsed);
+      setTime(position);
+      if (!session.paused && position < end) frame = requestAnimationFrame(tick);
+    }
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [session]);
+  return <SonnetPreview document={session.document} time={time} fontScale={session.settings.fontScale} />;
+}

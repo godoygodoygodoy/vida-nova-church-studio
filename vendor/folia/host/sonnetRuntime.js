@@ -6,7 +6,7 @@ import { DEFAULT_SONNET_TUNING } from "../../folia-source/src/types";
 import { SonnetPixiRuntime } from "../../folia-source/src/components/visualizer/sonnet/createSonnetPixiRuntime";
 import { compileSonnetProgram } from "../../folia-source/src/components/visualizer/sonnet/sonnetProgram";
 
-export async function mountSonnet(host, lines, metadata, initialTime, signal) {
+export async function mountSonnet(host, lines, metadata, initialTime, signal, fontScale) {
   const seed = JSON.stringify([metadata.title, metadata.artist, lines[0]?.fullText]);
   const currentTime = motionValue(initialTime);
   const runtime = await SonnetPixiRuntime.create({
@@ -30,7 +30,7 @@ export async function mountSonnet(host, lines, metadata, initialTime, signal) {
     antialiasMode: "auto",
     smartBeatEnabled: false,
     currentTime,
-    lyricsFontScale: 1,
+    lyricsFontScale: fontScale,
     staticMode: false,
     transparentBackground: false,
     paused: true,

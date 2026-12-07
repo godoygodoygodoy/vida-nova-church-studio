@@ -1,3 +1,4 @@
+import type { LyricsOutputApi } from "./lyrics";
 import type { PresentationRecord, PresentationResult, Slide } from "./presentations";
 
 export type OutputRole = "screen" | "stage";
@@ -35,6 +36,6 @@ export type LivePublication = Pick<PresentationRecord, "title" | "mode" | "inter
 
 declare global {
   interface Window {
-    studioOutput?: OutputApi;
+    studioOutput?: OutputApi & { lyrics: LyricsOutputApi };
   }
 }

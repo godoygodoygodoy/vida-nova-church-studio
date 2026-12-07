@@ -26,6 +26,7 @@ export type PreferencesChannels = {
 };
 
 export type StudioApi = {
+  lyrics: import("./lyrics").LyricsApi;
   presentations: PresentationApi;
   media: MediaApi;
   projection: ProjectionApi;

@@ -1,3 +1,4 @@
+const { createLyricsSession, validLyrics } = require("./lyrics-session");
 const { createLiveSession } = require("./live-session");
 const { validId, validDocument } = require("./presentations");
 const { randomUUID } = require("node:crypto");
@@ -24,15 +25,20 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     return { ...live.state(), outputs: [...windows.keys()], stageBackground: settings.stageBackground,
       stageNext: settings.stageNext, stageIdleText: settings.stageIdleText, shortcuts: settings.shortcuts };
   }
-  function broadcast() {
-    const snapshot = state();
+  function send(channel, snapshot) {
     for (const window of [getOperator(), ...windows.values()]) {
       if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-        window.webContents.send("projection:changed", snapshot);
+        window.webContents.send(channel, snapshot);
       }
     }
   }
+  const broadcast = () => send("projection:changed", state());
   const live = createLiveSession(broadcast);
+  const lyrics = createLyricsSession((snapshot) => send("lyrics:changed", snapshot));
+  function pauseOutput() {
+    live.command("pause");
+    lyrics.command("pause");
+  }
   function isOutput(event) {
     const frame = event.senderFrame;
     return !!frame && frame === event.sender.mainFrame && roles.some((role) =>
@@ -71,7 +77,7 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("render-process-gone", (_event, details) => {
       if (windows.get(role) !== window || window.isDestroyed() || details.reason === "clean-exit") return;
-      if (role === "screen") live.command("pause");
+      if (role === "screen") pauseOutput();
       if (recovered) {
         window.close();
         return;
@@ -105,7 +111,7 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
         if (window) {
           windows.delete(role);
           window.close();
-          if (role === "screen") live.command("pause");
+          if (role === "screen") pauseOutput();
         }
       } else if (settings[role] !== null) {
         // Reapply the current display bounds after resolution, scale or rotation changes.
@@ -123,8 +129,8 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
   screen.on("display-removed", updateTopology);
   screen.on("display-metrics-changed", updateTopology);
 
-  function register(name, check, run, outputAllowed = false) {
-    ipcMain.handle(`projection:${name}`, (event, ...args) => {
+  function register(name, check, run, outputAllowed = false, scope = "projection") {
+    ipcMain.handle(`${scope}:${name}`, (event, ...args) => {
       if (!isOperator(event) && !(outputAllowed && isOutput(event))) return { ok: false, code: "FORBIDDEN" };
       if (!check(args)) return { ok: false, code: "INVALID_ARGUMENT" };
       try {
@@ -137,9 +143,29 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
   }
   const empty = (args) => args.length === 0;
   register("state", empty, state, true);
+  const validIndex = (index) => Number.isSafeInteger(index) && index >= 0;
+  const lyricChannel = (name, check, run, outputAllowed = false) =>
+    register(name, check, run, outputAllowed, "lyrics");
+  lyricChannel("state", empty, lyrics.state, true);
+  lyricChannel("start", ([document, index, ...extra]) =>
+    !extra.length && validIndex(index) && validLyrics(document) && index < document.lines.length,
+  (document, index) => {
+    live.command("stop");
+    const snapshot = lyrics.start(document, index);
+    requested.add("screen");
+    show("screen", profile().screen === null);
+    if (profile().stage !== null) {
+      requested.add("stage");
+      show("stage", false);
+    }
+    return snapshot;
+  });
+  lyricChannel("command", (args) => args.length === 1 && commandNames.includes(args[0]), lyrics.command);
+  lyricChannel("jump", (args) => args.length === 1 && validIndex(args[0]), lyrics.jump);
   const validStart = (args) => args.length === 2 && validId(args[0]) && Number.isSafeInteger(args[1]) && args[1] >= 0;
   function publish(document, index) {
     if (!live.start(document, index)) throw new Error("Slide indisponível.");
+    lyrics.command("stop");
     for (const role of roles) {
       if (profile()[role] !== null) {
         requested.add(role);
@@ -235,7 +261,7 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     return true;
   });
   return {
-    isLive: () => !!live.state().current,
+    isLive: () => !!(live.state().current || lyrics.state().active),
     isMediaLive: live.usesMedia,
     positionOperator: () => {
       try {

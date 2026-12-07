@@ -7,5 +7,6 @@ declare module "vncs-sonnet-runtime" {
     metadata: { title?: string; artist?: string },
     initialTime: number,
     signal: AbortSignal,
+    fontScale: number,
   ): Promise<SonnetInstance>;
 }

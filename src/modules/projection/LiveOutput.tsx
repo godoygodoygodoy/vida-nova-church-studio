@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { OutputApi, OutputRole, ProjectionState } from "../../shared/ipc/projection";
 import { SlidePreview } from "../presentations/SlidePreview";
 import { motionEnd } from "../motion/engine";
+import { SonnetLiveFrame } from "../lyrics/SonnetLiveFrame";
+import { useLyricsSession } from "../lyrics/useLyricsSession";
 import "../presentations/presentations.css";
 import "./projection.css";
 
@@ -21,6 +23,7 @@ export function useProjection(api?: OutputApi) {
 
 export function LiveOutput({ role }: { role: OutputRole }) {
   const state = useProjection(window.studioOutput);
+  const lyrics = useLyricsSession(window.studioOutput?.lyrics);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const slide = state?.current;
@@ -37,6 +40,21 @@ export function LiveOutput({ role }: { role: OutputRole }) {
     return () => cancelAnimationFrame(frame);
   }, [role, state?.startedAt, state?.current, state?.black]);
 
+  if (lyrics) {
+    const current = lyrics.document.lines[lyrics.index];
+    const next = lyrics.document.lines[lyrics.index + 1];
+    if (lyrics.black) return <main className="live-screen" />;
+    if (role === "stage") return <main className="live-stage" style={{ backgroundColor: state?.stageBackground }}>
+      <header>{lyrics.metadata.title || "Letra"} · {lyrics.index + 1}/{lyrics.document.lines.length}</header>
+      <div className="stage-current">{current.text}</div>
+      {state?.stageNext && next && <div className="stage-next">Próximo · {next.text}</div>}
+    </main>;
+    return <main className="live-screen" data-lyrics-line={lyrics.index}>
+      <div className="live-frame"><div className="live-current" style={{ visibility: current.text.trim() ? "visible" : "hidden" }}>
+        <SonnetLiveFrame key={lyrics.id} session={lyrics} />
+      </div></div>
+    </main>;
+  }
   if (state?.black) return <main className="live-screen" />;
   if (!state?.current) return role === "stage" && state?.stageIdleText ?
     <main className="live-stage" style={{ backgroundColor: state.stageBackground }}><div className="stage-current">{state.stageIdleText}</div></main> :

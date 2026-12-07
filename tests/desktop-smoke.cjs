@@ -229,6 +229,30 @@ async function main() {
     assert.equal((await evaluate("window.studio.projection.show('stage')")).ok, true);
     const screen = await attach("#output-screen");
     const stage = await attach("#output-stage");
+    const liveLyrics = {
+      version: 1, sourceFormat: "lrc", offsetMs: 0, duration: 10, title: "Sonnet ao vivo",
+      lines: ["Primeira linha", "Linha recuperada"].map((text, i) => ({
+        id: String(i), text, startTime: i * 5, endTime: (i + 1) * 5, words: [],
+      })),
+    };
+    assert.equal((await evaluate("window.studio.lyrics.start({}, 0)")).code, "INVALID_ARGUMENT");
+    assert.equal(await screen("typeof window.studioOutput.lyrics.command"), "undefined");
+    const liveSonnet = await evaluate(`window.studio.lyrics.start(${JSON.stringify(liveLyrics)}, 0)`);
+    assert.ok(liveSonnet.ok);
+    await retry(async () => assert.ok(await screen(
+      "document.querySelector('[data-lyrics-line=\"0\"] [data-sonnet-status=ready] canvas')?.width > 0"
+    )));
+    assert.equal((await evaluate("window.studio.lyrics.jump(1)")).value.active.index, 1);
+    assert.equal((await evaluate("window.studio.lyrics.command('pause')")).value.active.paused, true);
+    await retry(async () => assert.equal(await stage("document.querySelector('.stage-current')?.textContent"), "Linha recuperada"));
+    await screen("setTimeout(() => location.reload(), 100); true");
+    await delay(300);
+    await retry(async () => {
+      assert.equal((await screen("window.studioOutput.lyrics.state()")).value.active.id, liveSonnet.value.active.id);
+      assert.ok(await screen("document.querySelector('[data-lyrics-line=\"1\"] [data-sonnet-status=ready] canvas')?.width > 0"));
+    });
+    assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
+    assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
     for (const output of [screen, stage]) {
       await retry(async () => {
         assert.equal(await output("typeof window.studio"), "undefined");
