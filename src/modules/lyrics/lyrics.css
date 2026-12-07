@@ -57,3 +57,15 @@
 
 .lyrics-import-preview [role=region]{max-height:14rem;overflow:auto;white-space:pre-wrap;padding-inline:1rem}
 .lyrics-import-preview{padding:1rem;border:1px solid var(--border);border-radius:.75rem}
+
+.motion-workspaces{margin:0 0 1rem}
+.motion-workspaces button[aria-pressed=true]{border-color:#d898ff;background:#351248}
+.sonnet-tuning{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem;
+  padding:1.1rem;border:1px solid var(--border);border-radius:.8rem;background:#160f1e}
+.sonnet-tuning legend{padding-inline:.5rem;color:#e4c8f1;font-weight:700}
+.sonnet-tuning label{display:grid;grid-template-columns:1fr auto;gap:.35rem .5rem;align-items:center}
+.sonnet-tuning label input[type=range]{grid-column:1/-1;width:100%}
+.sonnet-tuning label output{font-variant-numeric:tabular-nums;color:#e4c8f1}
+.sonnet-tuning .sonnet-tuning-toggle{display:flex}
+.sonnet-tuning .studio-actions,.sonnet-tuning p{grid-column:1/-1;margin:0}
+.sonnet-tuning p:empty{display:none}

@@ -147,11 +147,28 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
   const lyricChannel = (name, check, run, outputAllowed = false) =>
     register(name, check, run, outputAllowed, "lyrics");
   lyricChannel("state", empty, lyrics.state, true);
+  const tuningKey = "motion.sonnet.tuning";
+  const validTuning = (value) => value !== null && typeof value === "object" &&
+    Object.keys(value).length === 4 && typeof value.enableTransitions === "boolean" &&
+    [value.cameraIntensity, value.typographyMotion, value.mgDensity].every((number) =>
+      Number.isFinite(number) && number >= 0 && number <= 2);
+  function readTuning() {
+    const row = getDatabase().prepare("SELECT value FROM preferences WHERE key = ?").get(tuningKey);
+    const tuning = row ? JSON.parse(row.value) : null;
+    return validTuning(tuning) ? tuning : null;
+  }
+  lyricChannel("get-sonnet-tuning", empty, readTuning);
+  lyricChannel("save-sonnet-tuning", (args) => args.length === 1 && (args[0] === null || validTuning(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(tuningKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined);
+    return tuning;
+  });
   lyricChannel("start", ([document, index, ...extra]) =>
     !extra.length && validIndex(index) && validLyrics(document) && index < document.lines.length,
   (document, index) => {
     live.command("stop");
-    const snapshot = lyrics.start(document, index);
+    const snapshot = lyrics.start(document, index, readTuning() ?? undefined);
     requested.add("screen");
     show("screen", profile().screen === null);
     if (profile().stage !== null) {

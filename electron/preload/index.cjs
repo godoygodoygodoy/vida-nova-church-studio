@@ -33,6 +33,8 @@ const lyricsOutput = {
 const studio = {
   lyrics: {
     ...lyricsOutput,
+    getSonnetTuning: () => ipcRenderer.invoke("lyrics:get-sonnet-tuning"),
+    saveSonnetTuning: (tuning) => ipcRenderer.invoke("lyrics:save-sonnet-tuning", tuning),
     archive: (bytes) => ipcRenderer.invoke("lyrics:archive", bytes),
     start: (document, index) => ipcRenderer.invoke("lyrics:start", document, index),
     jump: (index) => ipcRenderer.invoke("lyrics:jump", index),

@@ -2,14 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import { toFoliaLines } from "./foliaAdapter";
 import type { SonnetInstance } from "vncs-sonnet-runtime";
 import type { LyricDocument } from "./types";
+import type { SonnetTuning } from "../../shared/ipc/lyrics";
 
-export function SonnetPreview({ document, time, fontScale = 1 }: {
-  document: LyricDocument; time: number; fontScale?: number;
+export function SonnetPreview({ document, time, fontScale = 1, tuning }: {
+  document: LyricDocument; time: number; fontScale?: number; tuning?: SonnetTuning;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<SonnetInstance | null>(null);
   const latestTime = useRef(time);
+  const latestTuning = useRef(tuning);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    if (JSON.stringify(tuning) === JSON.stringify(latestTuning.current)) return;
+    latestTuning.current = tuning;
+    try { runtime.current?.configure(tuning); }
+    catch (error) {
+      runtime.current = null;
+      console.error("Sonnet tuning", error);
+      setStatus("error");
+    }
+  }, [tuning]);
 
   useEffect(() => {
     latestTime.current = time;
@@ -34,11 +47,13 @@ export function SonnetPreview({ document, time, fontScale = 1 }: {
         if (!lines.length) throw new Error("Sonnet requires lyric text");
         const { mountSonnet } = await import("vncs-sonnet-runtime");
         if (controller.signal.aborted) return;
-        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal, fontScale);
+        const initialTuning = latestTuning.current;
+        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal, fontScale, initialTuning);
         if (controller.signal.aborted) {
           instance.destroy();
           return;
         }
+        if (initialTuning !== latestTuning.current) instance.configure(latestTuning.current);
         instance.render(latestTime.current);
         runtime.current = instance;
         setStatus("ready");

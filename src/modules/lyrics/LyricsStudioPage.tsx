@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
 import { LyricsLiveControls } from "./LyricsLiveControls";
+import { SonnetControls } from "../motion/SonnetControls";
+import type { SonnetTuning } from "../../shared/ipc/lyrics";
 import { parseLrc } from "./parser";
 import { importLyricFile, lyricExtensions } from "./import-lyrics";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
@@ -13,9 +15,10 @@ const demoLyrics = `[ti:Uma nova canção]
 [00:08.00]E em cada novo amanhecer
 [00:12.00]Tua graça vou viver`;
 
-export function LyricsStudioPage() {
+export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
   const [document, setDocument] = useState<LyricDocument>(() => parseLrc(demoLyrics));
-  const [mode, setMode] = useState<LyricVisualizerMode | "sonnet">("luminous");
+  const [mode, setMode] = useState<LyricVisualizerMode | "sonnet">(motion ? "sonnet" : "luminous");
+  const [tuning, setTuning] = useState<SonnetTuning>();
   const [time, setTime] = useState(2);
   const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
@@ -28,13 +31,39 @@ export function LyricsStudioPage() {
   const frameRef = useRef<number>(0);
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+  useEffect(() => {
+    if (motion || mode !== "sonnet") return;
+    let active = true;
+    void window.studio?.lyrics.getSonnetTuning().then((result) => {
+      if (active && result.ok) setTuning(result.value ?? undefined);
+    }).catch(console.error);
+    return () => { active = false; };
+  }, [mode, motion]);
   const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode: mode === "sonnet" ? defaultLyricVisualizerSettings.mode : mode }), [mode]);
   const currentLineIndex = document.lines.reduce((active, line, index) => line.startTime <= time ? index : active, -1);
 
   function stepLine(delta: -1 | 1) {
+    cancelAnimationFrame(frameRef.current);
     const next = Math.max(0, Math.min(document.lines.length - 1, currentLineIndex + delta));
     const line = document.lines[next];
     if (line) setTime(line.startTime);
+  }
+
+  function replayCue() {
+    cancelAnimationFrame(frameRef.current);
+    const index = Math.max(0, currentLineIndex);
+    const line = document.lines[index];
+    if (!line) return;
+    const next = document.lines[index + 1];
+    const limit = Math.max(line.startTime, Math.min(line.endTime, (next?.startTime ?? Infinity) - 0.001));
+    const anchor = performance.now();
+    const tick = (now: number) => {
+      const position = Math.min(limit, line.startTime + (now - anchor) / 1000);
+      setTime(position);
+      if (position < limit) frameRef.current = requestAnimationFrame(tick);
+    };
+    setTime(line.startTime);
+    frameRef.current = requestAnimationFrame(tick);
   }
 
   function importAudio(file?: File) {
@@ -76,7 +105,7 @@ export function LyricsStudioPage() {
   }
 
   return <section className="studio-page lyrics-studio">
-    <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
+    <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>{motion ? "Motion Studio" : "Lyrics Studio"}</h1>
       <p>Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0.</p></div>
       <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept={[...lyricExtensions, ".zip"].join(",")} onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
@@ -115,13 +144,15 @@ export function LyricsStudioPage() {
       <button onClick={() => { setDocument(pending); setTime(pending.lines[0].startTime); setPending(undefined); }}>Aplicar letra</button>
       <button onClick={() => setPending(undefined)}>Cancelar importação</button>
     </section>}
-    <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
+    {!motion && <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
       {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
         title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
       <button aria-pressed={mode === "sonnet"} onClick={() => setMode("sonnet")}>Sonnet (Folia)</button>
-    </div>
+    </div>}
+    {motion && <SonnetControls onChange={setTuning} />}
+    {motion && playbackMode === "manual" && <button onClick={replayCue}>Reproduzir trecho na prévia</button>}
     <div className="lyrics-preview-frame">
-      {mode === "sonnet" ? <SonnetPreview document={document} time={time} /> : <LyricsVisualizer document={document} time={time} settings={settings}
+      {mode === "sonnet" ? <SonnetPreview document={document} time={time} tuning={tuning} /> : <LyricsVisualizer document={document} time={time} settings={settings}
         currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />}
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}

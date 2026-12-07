@@ -57,9 +57,12 @@ function createLyricsSession(broadcast, now = Date.now) {
   }
   return {
     state, jump, command,
-    start(document, index) {
+    tune(tuning) {
+      if (active) publish({ ...active, settings: { ...active.settings, tuning } });
+    },
+    start(document, index, tuning) {
       return publish({ id: randomUUID(), document, index, mode: "manual", time: document.lines[index].startTime,
-        changedAt: now(), paused: false, black: false, visualizer: "sonnet", settings: { fontScale: 1 },
+        changedAt: now(), paused: false, black: false, visualizer: "sonnet", settings: { fontScale: 1, tuning },
         theme: "vncs", metadata: { title: document.title, artist: document.artist } });
     },
   };

@@ -209,6 +209,12 @@ async function main() {
     assert.equal((await evaluate(`window.studio.motion.save(${JSON.stringify(preset)})`)).ok, true);
     await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.includes('Motion Studio')).click()");
     await retry(async () => assert.match(await evaluate("document.querySelector('.studio-heading h1')?.textContent"), /Motion Studio/));
+    await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
+    assert.equal((await evaluate("window.studio.lyrics.saveSonnetTuning({ cameraIntensity: 50 })")).code, "INVALID_ARGUMENT");
+    const tuning = { cameraIntensity: 0.4, typographyMotion: 1.5, mgDensity: 0.6, enableTransitions: false };
+    assert.deepEqual((await evaluate(`window.studio.lyrics.saveSonnetTuning(${JSON.stringify(tuning)})`)).value, tuning);
+    assert.deepEqual((await evaluate("window.studio.lyrics.getSonnetTuning()")).value, tuning);
+    await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
     await retry(async () => assert.equal(await evaluate(`(() => {
       const button = Array.from(document.querySelectorAll('.studio-record button')).find(el=>el.textContent===${JSON.stringify(document.title)});
       button?.click();
@@ -252,9 +258,16 @@ async function main() {
     assert.equal(await screen("typeof window.studioOutput.lyrics.command"), "undefined");
     const liveSonnet = await evaluate(`window.studio.lyrics.start(${JSON.stringify(liveLyrics)}, 0)`);
     assert.ok(liveSonnet.ok);
+    assert.deepEqual(liveSonnet.value.active.settings.tuning, tuning);
     await retry(async () => assert.ok(await screen(
       "document.querySelector('[data-lyrics-line=\"0\"] [data-sonnet-status=ready] canvas')?.width > 0"
     )));
+    await screen("window.sonnetTestCanvas = document.querySelector('.sonnet-preview canvas'); true");
+    assert.equal((await evaluate("window.studio.lyrics.saveSonnetTuning(null)")).ok, true);
+    await retry(async () => {
+      assert.equal((await screen("window.studioOutput.lyrics.state()")).value.active.settings.tuning, undefined);
+      assert.equal(await screen("window.sonnetTestCanvas === document.querySelector('.sonnet-preview canvas')"), true);
+    });
     assert.equal((await evaluate("window.studio.lyrics.jump(1)")).value.active.index, 1);
     assert.equal((await evaluate("window.studio.lyrics.command('pause')")).value.active.paused, true);
     await retry(async () => assert.equal(await stage("document.querySelector('.stage-current')?.textContent"), "Linha recuperada"));

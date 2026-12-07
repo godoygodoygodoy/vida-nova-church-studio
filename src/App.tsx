@@ -32,6 +32,7 @@ function OperatorApp() {
   const [presentationId, setPresentationId] = useState<string>();
   const preferences = useDashboardPreferences();
   function openPresentation(id: string) { setPresentationId(id); setActivePage("presentations"); }
+  const [originalMotion, setOriginalMotion] = useState(true);
 
   const currentPage = navigation.find(
     (item) => item.id === activePage
@@ -191,8 +192,16 @@ function OperatorApp() {
                 <span>Feito para servir melhor.</span>
               </footer>
             </>
-          ) : activePage === "presentations" || activePage === "motion" ? (
-            <PresentationsPage initialId={presentationId} initialMotion={activePage === "motion"} />
+          ) : activePage === "motion" ? (
+            <>
+              <nav className="studio-actions motion-workspaces" aria-label="Área do Motion Studio">
+                <button aria-pressed={originalMotion} onClick={() => setOriginalMotion(true)}>Renderizadores originais</button>
+                <button aria-pressed={!originalMotion} onClick={() => setOriginalMotion(false)}>Animações de slides</button>
+              </nav>
+              {originalMotion ? <LyricsStudioPage motion /> : <PresentationsPage initialId={presentationId} initialMotion />}
+            </>
+          ) : activePage === "presentations" ? (
+            <PresentationsPage initialId={presentationId} />
           ) : activePage === "bible" ? (
             <BiblePage openPresentation={openPresentation} />
           ) : activePage === "songs" ? (

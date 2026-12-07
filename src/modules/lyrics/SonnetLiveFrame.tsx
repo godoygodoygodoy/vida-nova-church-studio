@@ -19,5 +19,5 @@ export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
     tick();
     return () => cancelAnimationFrame(frame);
   }, [session]);
-  return <SonnetPreview document={session.document} time={time} fontScale={session.settings.fontScale} />;
+  return <SonnetPreview document={session.document} time={time} fontScale={session.settings.fontScale} tuning={session.settings.tuning} />;
 }
