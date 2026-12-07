@@ -42,7 +42,8 @@
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@chenglou/pretext": "0.0.9",

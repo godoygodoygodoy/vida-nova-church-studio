@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
 import { LyricsLiveControls } from "./LyricsLiveControls";
-import { parseLrc, parseTtml, parseVtt } from "./parser";
+import { parseLrc } from "./parser";
+import { importLyricFile, lyricExtensions } from "./import-lyrics";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
 import type { LyricDocument, LyricVisualizerMode } from "./types";
 
@@ -19,6 +20,10 @@ export function LyricsStudioPage() {
   const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
   const [audioUrl, setAudioUrl] = useState<string>();
+  const [group, setGroup] = useState<2 | 4>(2);
+  const [pending, setPending] = useState<LyricDocument>();
+  const [archive, setArchive] = useState<File[]>([]);
+  const [entries, setEntries] = useState<number[]>([]);
   const audioRef = useRef<HTMLAudioElement>(null);
   const frameRef = useRef<number>(0);
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
@@ -51,14 +56,20 @@ export function LyricsStudioPage() {
   async function importFile(file?: File) {
     if (!file) return;
     try {
-      const text = await file.text();
-      const extension = file.name.split(".").pop()?.toLowerCase();
-      const parsed = extension === "ttml" ? parseTtml(text) : extension === "vtt" ? parseVtt(text) :
-        extension === "lrc" ? parseLrc(text) : null;
-      if (!parsed || !parsed.lines.length) throw new Error("Formato não reconhecido ou arquivo sem letras sincronizadas.");
-      setDocument(parsed);
-      setTime(parsed.lines[0].startTime);
-      setMessage(`${parsed.lines.length} linhas carregadas de ${file.name}.`);
+      setPending(undefined);
+      setArchive([]);
+      setEntries([]);
+      if (file.name.toLowerCase().endsWith(".zip")) {
+        if (file.size > 8 * 1024 * 1024) throw new Error("O ZIP excede 8 MB.");
+        const result = await window.studio?.lyrics.archive(new Uint8Array(await file.arrayBuffer()));
+        if (!result?.ok) throw new Error(result?.message ?? "Importação ZIP indisponível.");
+        if (!result.files.length) throw new Error("O ZIP não contém arquivos de letra compatíveis.");
+        setArchive(result.files.map(({ name, bytes }) => new File([bytes], name)));
+        return;
+      }
+      const parsed = await importLyricFile(file, group);
+      setPending(parsed);
+      setMessage(`${parsed.lines.length} trechos carregados de ${file.name}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível importar o arquivo.");
     }
@@ -67,8 +78,43 @@ export function LyricsStudioPage() {
   return <section className="studio-page lyrics-studio">
     <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>Lyrics Studio</h1>
       <p>Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0.</p></div>
-      <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept=".lrc,.vtt,.ttml" onChange={(event) => void importFile(event.target.files?.[0])} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
+      <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept={[...lyricExtensions, ".zip"].join(",")} onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
+    <label>Linhas por trecho em texto sem marcação <select value={group} onChange={(event) => setGroup(event.target.value === "4" ? 4 : 2)}><option>2</option><option>4</option></select></label>
+    {!!archive.length && <section className="lyrics-import-preview" aria-label="Arquivos no ZIP">
+      <div role="region" aria-label="Entradas compatíveis" tabIndex={0}>
+        {archive.map((file, index) => <label key={index}>
+          <input type="checkbox" checked={entries.includes(index)} onChange={(event) =>
+            setEntries((current) => event.target.checked ? [...current, index] : current.filter((item) => item !== index))} />
+          {file.name}
+        </label>)}
+      </div>
+      <button disabled={!entries.length} onClick={async () => {
+        try {
+          const documents = await Promise.all(archive.filter((_, index) => entries.includes(index)).map((file) => importLyricFile(file, group)));
+          const combined = documents.reduce<LyricDocument>((current, next) => {
+            const offset = current.duration;
+            const shift = <T extends { startTime: number; endTime: number },>(item: T) =>
+              ({ ...item, startTime: item.startTime + offset, endTime: item.endTime + offset });
+            const lines = next.lines.map((line, index) => ({
+              ...shift(line), id: `archive-${current.lines.length + index}`,
+              words: line.words.map((word) => ({ ...shift(word), syllables: word.syllables?.map(shift) })),
+            }));
+            return { ...current, duration: offset + next.duration, lines: [...current.lines, ...lines] };
+          }, { ...documents[0], duration: 0, lines: [] });
+          setPending(documents.length === 1 ? documents[0] : combined);
+          setArchive([]);
+        } catch (error) {
+          setMessage(error instanceof Error ? error.message : "Não foi possível ler as letras selecionadas.");
+        }
+      }}>Pré-visualizar seleção</button>
+    </section>}
+    {pending && <section className="lyrics-import-preview" aria-label="Prévia da importação">
+      <p>{pending.lines.length} trechos</p>
+      <div role="region" aria-label="Letra importada" tabIndex={0}>{pending.lines.map((line) => <p key={line.id}>{line.text}</p>)}</div>
+      <button onClick={() => { setDocument(pending); setTime(pending.lines[0].startTime); setPending(undefined); }}>Aplicar letra</button>
+      <button onClick={() => setPending(undefined)}>Cancelar importação</button>
+    </section>}
     <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
       {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
         title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
@@ -97,6 +143,6 @@ export function LyricsStudioPage() {
     </div>
     <p className="lyrics-status" role="status">{message}</p>
     <LyricsLiveControls document={document} index={currentLineIndex} canStart={mode === "sonnet" && playbackMode === "manual"} />
-    <p className="lyrics-note">Letras em LRC, Enhanced LRC, WebVTT e TTML. A projeção Sonnet usa avanço manual.</p>
+    <p className="lyrics-note">Importe texto, legendas, letras sincronizadas ou um ZIP. A projeção Sonnet usa avanço manual.</p>
   </section>;
 }

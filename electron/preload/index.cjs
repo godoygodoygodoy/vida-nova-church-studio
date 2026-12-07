@@ -33,6 +33,7 @@ const lyricsOutput = {
 const studio = {
   lyrics: {
     ...lyricsOutput,
+    archive: (bytes) => ipcRenderer.invoke("lyrics:archive", bytes),
     start: (document, index) => ipcRenderer.invoke("lyrics:start", document, index),
     jump: (index) => ipcRenderer.invoke("lyrics:jump", index),
     command: (action) => ipcRenderer.invoke("lyrics:command", action),

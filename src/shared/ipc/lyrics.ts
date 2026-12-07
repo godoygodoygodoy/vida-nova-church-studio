@@ -13,6 +13,7 @@ export type LyricsOutputApi = {
   subscribe(listener: (state: LyricsSnapshot) => void): () => void;
 };
 export type LyricsApi = LyricsOutputApi & {
+  archive(bytes: Uint8Array): Promise<{ ok: true; files: { name: string; bytes: Uint8Array<ArrayBuffer> }[] } | { ok: false; message: string }>;
   start(doc: LyricDocument, index: number): Promise<PresentationResult<LyricsSnapshot>>;
   command(action: LiveCommand): Promise<PresentationResult<LyricsSnapshot>>;
   jump(index: number): Promise<PresentationResult<LyricsSnapshot>>;

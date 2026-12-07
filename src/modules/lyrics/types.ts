@@ -36,7 +36,7 @@ export type LyricLine = {
 
 export type LyricDocument = {
   version: 1;
-  sourceFormat: "lrc" | "enhanced-lrc" | "vtt" | "ttml";
+  sourceFormat: "lrc" | "enhanced-lrc" | "vtt" | "ttml" | "plain";
   title?: string;
   artist?: string;
   offsetMs: number;

@@ -69,7 +69,8 @@ async function createWindow() {
     const message = useDevServer
       ? "Verifique se o servidor de desenvolvimento está disponível na porta 5173."
       : "O build local não pôde ser carregado. Em uma cópia de desenvolvimento, execute npm run build antes de npm start.";
-    dialog.showErrorBox("Vida Nova Church Studio", message);
+    dialog.showErrorBox("Vida Nova Church Studio",
+      `Não foi possível concluir esta etapa. O inimigo está tentando atrapalhar nossa adoração... Verifique as informações e tente novamente.\n\n${message}`);
     app.exit(1);
   }
 }
@@ -112,6 +113,16 @@ app.whenReady().then(() => {
   registerMotionHandlers(ipcMain, isOperator, getDatabase, validId);
   registerMediaProtocol(protocol, getDatabase, app.getPath("userData"));
   registerBibleHandlers(ipcMain, isOperator);
+  ipcMain.handle("lyrics:archive", async (event, ...args) => {
+    if (!isOperator(event)) return { ok: false, message: "Importação indisponível nesta janela." };
+    if (args.length !== 1) return { ok: false, message: "Arquivo inválido." };
+    try {
+      const { readLyricsArchive } = require("./lyrics-archive");
+      return { ok: true, files: await readLyricsArchive(args[0]) };
+    } catch (error) {
+      return { ok: false, message: error.message };
+    }
+  });
   const searchMetadata = createMusicSearch([{ searchMetadata: searchMusic }]);
   registerServiceHandlers(ipcMain, isOperator, getDatabase, searchMetadata);
   ipcMain.handle("songs:search-google", async (event, query) => {

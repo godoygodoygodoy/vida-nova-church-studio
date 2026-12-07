@@ -11,7 +11,7 @@ function validLyrics(doc) {
   const time = (value) => Number.isFinite(value) && value >= 0 && value <= 86400;
   const timed = (item) => item && time(item.startTime) && time(item.endTime) &&
     item.endTime >= item.startTime && text(item.text, 4000);
-  return doc?.version === 1 && ["lrc", "enhanced-lrc", "vtt", "ttml"].includes(doc.sourceFormat) &&
+  return doc?.version === 1 && ["lrc", "enhanced-lrc", "vtt", "ttml", "plain"].includes(doc.sourceFormat) &&
     time(doc.duration) && Number.isFinite(doc.offsetMs) && optional(doc.title, 400) && optional(doc.artist, 400) &&
     Array.isArray(doc.lines) && doc.lines.length > 0 && doc.lines.length <= 500 &&
     doc.lines.some((line) => typeof line?.text === "string" && line.text.trim()) &&

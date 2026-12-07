@@ -96,14 +96,30 @@ export function parseVtt(input: string): LyricDocument {
     const [startRaw, endRaw] = rows[timingIndex].split("-->").map((part) => part.trim().split(/\s+/u)[0]);
     const startTime = parseTimestamp(startRaw);
     const endTime = parseTimestamp(endRaw);
-    if (startTime === null || endTime === null) continue;
-    const text = rows.slice(timingIndex + 1).join(" ").trim();
+    if (startTime === null || endTime === null || endTime < startTime) continue;
+    const text = rows.slice(timingIndex + 1).join("\n").trim();
     if (!text) continue;
     const words = parseEnhancedWords(text, startTime, endTime);
     lines.push({ id: makeId(lines.length, startTime), text: text.replace(/<\d{1,2}:\d{2}:\d{2}\.\d{3}>/g, "").trim(), startTime, endTime, words });
   }
   lines.sort((a, b) => a.startTime - b.startTime);
   return { version: 1, sourceFormat: "vtt", offsetMs: 0, duration: lines.at(-1)?.endTime ?? 0, lines };
+}
+
+export function parsePlainLyrics(input: string, group: 2 | 4): LyricDocument {
+  const lines: LyricLine[] = [];
+  const stanzas = input.replace(/^\uFEFF/u, "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n+/u);
+  for (const stanza of stanzas) {
+    const rows = stanza.split("\n");
+    for (let start = 0; start < rows.length; start += group) {
+      const text = rows.slice(start, start + group).join("\n").trim();
+      if (!text) continue;
+      const startTime = lines.length * 5;
+      const endTime = startTime + 5;
+      lines.push({ id: makeId(lines.length, startTime), text, startTime, endTime, words: splitTimedWords(text, startTime, endTime) });
+    }
+  }
+  return { version: 1, sourceFormat: "plain", offsetMs: 0, duration: lines.at(-1)?.endTime ?? 0, lines };
 }
 
 export function parseTtml(input: string): LyricDocument {
