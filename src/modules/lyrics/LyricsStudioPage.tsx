@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
 import { LyricsLiveControls } from "./LyricsLiveControls";
 import { SonnetControls } from "../motion/SonnetControls";
-import type { SonnetTuning } from "../../shared/ipc/lyrics";
+import { LumiereControls } from "../motion/LumiereControls";
+import { LumierePreview } from "./LumierePreview";
+import type { LumiereTuning, OriginalVisualizer, SonnetTuning } from "../../shared/ipc/lyrics";
 import { parseLrc } from "./parser";
 import { importLyricFile, lyricExtensions } from "./import-lyrics";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
@@ -19,6 +21,8 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
   const [document, setDocument] = useState<LyricDocument>(() => parseLrc(demoLyrics));
   const [mode, setMode] = useState<LyricVisualizerMode | "sonnet">(motion ? "sonnet" : "luminous");
   const [tuning, setTuning] = useState<SonnetTuning>();
+  const [visualizer, setVisualizer] = useState<OriginalVisualizer>("sonnet");
+  const [lumiereTuning, setLumiereTuning] = useState<LumiereTuning>();
   const [time, setTime] = useState(2);
   const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
@@ -106,7 +110,7 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
 
   return <section className="studio-page lyrics-studio">
     <header className="studio-heading"><div><span className="section-overline">VISUALIZAÇÃO DE LETRAS</span><h1>{motion ? "Motion Studio" : "Lyrics Studio"}</h1>
-      <p>Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0.</p></div>
+      <p>{motion ? "Renderizadores originais do Folia · AGPL-3.0" : "Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0."}</p></div>
       <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept={[...lyricExtensions, ".zip"].join(",")} onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
     <label>Linhas por trecho em texto sem marcação <select value={group} onChange={(event) => setGroup(event.target.value === "4" ? 4 : 2)}><option>2</option><option>4</option></select></label>
@@ -149,10 +153,17 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
         title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
       <button aria-pressed={mode === "sonnet"} onClick={() => setMode("sonnet")}>Sonnet (Folia)</button>
     </div>}
-    {motion && <SonnetControls onChange={setTuning} />}
+    {motion && <>
+      <div className="lyrics-mode-picker" role="group" aria-label="Renderizador original">
+        <button aria-pressed={visualizer === "sonnet"} onClick={() => setVisualizer("sonnet")}>Sonnet</button>
+        <button aria-pressed={visualizer === "lumiere"} onClick={() => setVisualizer("lumiere")}>Lumiere</button>
+      </div>
+      {visualizer === "sonnet" ? <SonnetControls onChange={setTuning} /> : <LumiereControls onChange={setLumiereTuning} />}
+    </>}
     {motion && playbackMode === "manual" && <button onClick={replayCue}>Reproduzir trecho na prévia</button>}
     <div className="lyrics-preview-frame">
-      {mode === "sonnet" ? <SonnetPreview document={document} time={time} tuning={tuning} /> : <LyricsVisualizer document={document} time={time} settings={settings}
+      {motion && visualizer === "lumiere" ? <LumierePreview document={document} time={time} tuning={lumiereTuning} />
+        : mode === "sonnet" ? <SonnetPreview document={document} time={time} tuning={tuning} /> : <LyricsVisualizer document={document} time={time} settings={settings}
         currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />}
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
@@ -173,7 +184,7 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
       <output>{time.toFixed(2)}s / {document.duration.toFixed(2)}s</output>
     </div>
     <p className="lyrics-status" role="status">{message}</p>
-    <LyricsLiveControls document={document} index={currentLineIndex} canStart={mode === "sonnet" && playbackMode === "manual"} />
-    <p className="lyrics-note">Importe texto, legendas, letras sincronizadas ou um ZIP. A projeção Sonnet usa avanço manual.</p>
+    <LyricsLiveControls document={document} index={currentLineIndex} visualizer={visualizer} canStart={mode === "sonnet" && playbackMode === "manual"} />
+    <p className="lyrics-note">Importe texto, legendas, letras sincronizadas ou um ZIP. A projeção usa avanço manual.</p>
   </section>;
 }

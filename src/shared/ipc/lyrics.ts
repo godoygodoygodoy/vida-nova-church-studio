@@ -8,12 +8,18 @@ export type SonnetTuning = {
   mgDensity: number;
   enableTransitions: boolean;
 };
+export type LumiereTuning = { lightIntensity: number; fogDensity: number; darkField: number };
+export type OriginalVisualizer = "sonnet" | "lumiere";
 
 export type LyricsSession = {
   id: string; document: LyricDocument; index: number; mode: "manual"; time: number;
-  changedAt: number; paused: boolean; black: boolean; visualizer: "sonnet";
-  settings: { fontScale: number; tuning?: SonnetTuning }; theme: "vncs"; metadata: { title?: string; artist?: string };
-};
+  changedAt: number; paused: boolean; black: boolean;
+  theme: "vncs"; metadata: { title?: string; artist?: string };
+} & ({
+  visualizer: "sonnet"; settings: { fontScale: number; tuning?: SonnetTuning };
+} | {
+  visualizer: "lumiere"; settings: { fontScale: number; tuning?: LumiereTuning };
+});
 export type LyricsSnapshot = { sequence: number; active: LyricsSession | null };
 export type LyricsOutputApi = {
   state(): Promise<PresentationResult<LyricsSnapshot>>;
@@ -22,8 +28,11 @@ export type LyricsOutputApi = {
 export type LyricsApi = LyricsOutputApi & {
   getSonnetTuning(): Promise<PresentationResult<SonnetTuning | null>>;
   saveSonnetTuning(tuning: SonnetTuning | null): Promise<PresentationResult<SonnetTuning | null>>;
+  getLumiereTuning(): Promise<PresentationResult<LumiereTuning | null>>;
+  saveLumiereTuning(tuning: LumiereTuning | null): Promise<PresentationResult<LumiereTuning | null>>;
+  switchVisualizer(visualizer: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;
   archive(bytes: Uint8Array): Promise<{ ok: true; files: { name: string; bytes: Uint8Array<ArrayBuffer> }[] } | { ok: false; message: string }>;
-  start(doc: LyricDocument, index: number): Promise<PresentationResult<LyricsSnapshot>>;
+  start(doc: LyricDocument, index: number, visualizer?: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;
   command(action: LiveCommand): Promise<PresentationResult<LyricsSnapshot>>;
   jump(index: number): Promise<PresentationResult<LyricsSnapshot>>;
 };

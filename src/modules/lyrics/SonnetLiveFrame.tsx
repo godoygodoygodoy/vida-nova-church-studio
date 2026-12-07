@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LyricsSession } from "../../shared/ipc/lyrics";
 import { SonnetPreview } from "./SonnetPreview";
+import { LumierePreview } from "./LumierePreview";
 import "./lyrics.css";
 
 export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
@@ -19,5 +20,7 @@ export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
     tick();
     return () => cancelAnimationFrame(frame);
   }, [session]);
-  return <SonnetPreview document={session.document} time={time} fontScale={session.settings.fontScale} tuning={session.settings.tuning} />;
+  return session.visualizer === "lumiere"
+    ? <LumierePreview document={session.document} time={time} tuning={session.settings.tuning} />
+    : <SonnetPreview document={session.document} time={time} fontScale={session.settings.fontScale} tuning={session.settings.tuning} />;
 }

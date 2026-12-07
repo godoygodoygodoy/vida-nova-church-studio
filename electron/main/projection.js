@@ -152,10 +152,14 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     Object.keys(value).length === 4 && typeof value.enableTransitions === "boolean" &&
     [value.cameraIntensity, value.typographyMotion, value.mgDensity].every((number) =>
       Number.isFinite(number) && number >= 0 && number <= 2);
-  function readTuning() {
-    const row = getDatabase().prepare("SELECT value FROM preferences WHERE key = ?").get(tuningKey);
+  const lumiereKey = "motion.lumiere.tuning";
+  const validLumiere = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 3 &&
+    [[value.lightIntensity, 0.3, 2], [value.fogDensity, 0, 2], [value.darkField, 0, 1]].every(([number, min, max]) =>
+      Number.isFinite(number) && number >= min && number <= max);
+  function readTuning(key = tuningKey, validate = validTuning) {
+    const row = getDatabase().prepare("SELECT value FROM preferences WHERE key = ?").get(key);
     const tuning = row ? JSON.parse(row.value) : null;
-    return validTuning(tuning) ? tuning : null;
+    return validate(tuning) ? tuning : null;
   }
   lyricChannel("get-sonnet-tuning", empty, readTuning);
   lyricChannel("save-sonnet-tuning", (args) => args.length === 1 && (args[0] === null || validTuning(args[0])), (tuning) => {
@@ -164,11 +168,22 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     lyrics.tune(tuning ?? undefined);
     return tuning;
   });
-  lyricChannel("start", ([document, index, ...extra]) =>
-    !extra.length && validIndex(index) && validLyrics(document) && index < document.lines.length,
-  (document, index) => {
+  lyricChannel("get-lumiere-tuning", empty, () => readTuning(lumiereKey, validLumiere));
+  lyricChannel("save-lumiere-tuning", (args) => args.length === 1 && (args[0] === null || validLumiere(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(lumiereKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined, "lumiere");
+    return tuning;
+  });
+  const isVisualizer = (value) => value === "sonnet" || value === "lumiere";
+  const visualizerTuning = (id) => (id === "lumiere" ? readTuning(lumiereKey, validLumiere) : readTuning()) ?? undefined;
+  lyricChannel("visualizer", (args) => args.length === 1 && isVisualizer(args[0]), (id) =>
+    lyrics.switchVisualizer(id, visualizerTuning(id)));
+  lyricChannel("start", ([document, index, visualizer = "sonnet", ...extra]) =>
+    !extra.length && isVisualizer(visualizer) && validIndex(index) && validLyrics(document) && index < document.lines.length,
+  (document, index, visualizer = "sonnet") => {
     live.command("stop");
-    const snapshot = lyrics.start(document, index, readTuning() ?? undefined);
+    const snapshot = lyrics.start(document, index, visualizerTuning(visualizer), visualizer);
     requested.add("screen");
     show("screen", profile().screen === null);
     if (profile().stage !== null) {

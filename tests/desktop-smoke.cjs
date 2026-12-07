@@ -214,6 +214,23 @@ async function main() {
     const tuning = { cameraIntensity: 0.4, typographyMotion: 1.5, mgDensity: 0.6, enableTransitions: false };
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveSonnetTuning(${JSON.stringify(tuning)})`)).value, tuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getSonnetTuning()")).value, tuning);
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await retry(async () => assert.ok(await evaluate("document.querySelector('[data-lumiere-status=ready] canvas')?.width > 0")));
+    const lumiereClip = await evaluate(`(() => {
+      const canvas = document.querySelector('[data-lumiere-status=ready] canvas');
+      canvas.scrollIntoView({ block: 'center' });
+      const rect = canvas.getBoundingClientRect();
+      return {x: rect.x + 30, y: rect.y + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
+    })()`);
+    const lumiereFrame = await evaluate.capture(lumiereClip);
+    await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
+    await retry(async () => assert.notEqual(await evaluate.capture(lumiereClip), lumiereFrame));
+    assert.equal((await evaluate("window.studio.lyrics.saveLumiereTuning({lightIntensity: 0})")).code, "INVALID_ARGUMENT");
+    const lumiereTuning = { lightIntensity: 1.7, fogDensity: 0.2, darkField: 0.4 };
+    assert.deepEqual((await evaluate(`window.studio.lyrics.saveLumiereTuning(${JSON.stringify(lumiereTuning)})`)).value, lumiereTuning);
+    assert.deepEqual((await evaluate("window.studio.lyrics.getLumiereTuning()")).value, lumiereTuning);
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:first-child').click()");
+    await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
     await retry(async () => assert.equal(await evaluate(`(() => {
       const button = Array.from(document.querySelectorAll('.studio-record button')).find(el=>el.textContent===${JSON.stringify(document.title)});
@@ -277,6 +294,25 @@ async function main() {
       assert.equal((await screen("window.studioOutput.lyrics.state()")).value.active.id, liveSonnet.value.active.id);
       assert.ok(await screen("document.querySelector('[data-lyrics-line=\"1\"] [data-sonnet-status=ready] canvas')?.width > 0"));
     });
+    const lumiere = await evaluate("window.studio.lyrics.switchVisualizer('lumiere')");
+    assert.equal(lumiere.value.active.id, liveSonnet.value.active.id);
+    assert.equal(lumiere.value.active.index, 1);
+    assert.equal(lumiere.value.active.paused, true);
+    assert.deepEqual(lumiere.value.active.settings.tuning, lumiereTuning);
+    await retry(async () => assert.ok(await screen(
+      "document.querySelector('[data-lyrics-line=\"1\"] [data-lumiere-status=ready] canvas')?.width > 0"
+    )));
+    await screen("window.lumiereTestCanvas = document.querySelector('[data-lumiere-status] canvas'); true");
+    assert.equal((await evaluate("window.studio.lyrics.saveLumiereTuning(null)")).ok, true);
+    assert.equal((await evaluate("window.studio.lyrics.getLumiereTuning()")).value, null);
+    assert.equal((await screen("window.studioOutput.lyrics.state()")).value.active.settings.tuning, undefined);
+    assert.equal(await screen("window.lumiereTestCanvas === document.querySelector('[data-lumiere-status=ready] canvas')"), true);
+    assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+    await retry(async () => assert.ok(await screen(
+      "document.querySelector('[data-lyrics-line=\"0\"] [data-lumiere-status=ready] canvas')?.width > 0"
+    )));
+    assert.equal((await evaluate("window.studio.lyrics.switchVisualizer('sonnet')")).value.active.index, 0);
+    await retry(async () => assert.ok(await screen("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
     assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
     for (const output of [screen, stage]) {

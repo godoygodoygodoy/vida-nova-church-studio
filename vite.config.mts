@@ -30,7 +30,10 @@ export default defineConfig(({ command }) => ({
       },
     },
   ],
-  resolve: { alias: { "vncs-sonnet-runtime": fileURLToPath(new URL("./vendor/folia/host/sonnetRuntime.js", import.meta.url)) } },
+  resolve: { alias: {
+    "vncs-sonnet-runtime": fileURLToPath(new URL("./vendor/folia/host/sonnetRuntime.js", import.meta.url)),
+    "vncs-lumiere-runtime": fileURLToPath(new URL("./vendor/folia/host/lumiereRuntime.js", import.meta.url)),
+  } },
   base: "./",
   build: { license: { fileName: "THIRD_PARTY_LICENSES.md" } },
   server: {
