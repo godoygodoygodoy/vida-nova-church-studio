@@ -1,10 +1,21 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(({ command }) => ({
   plugins: [
     react(),
+    tailwindcss(),
+    {
+      name: "vncs-still-shell-ports",
+      enforce: "pre",
+      resolveId(source, importer) {
+        if (!importer?.replace(/\\/g, "/").endsWith("/vendor/folia-source/src/components/visualizer/VisualizerShell.tsx")) return;
+        if (!["./VisualizerBackdrop", "../../mods/folium/registries/stageLayers", "./usePlayerChrome"].includes(source)) return;
+        return fileURLToPath(new URL("./vendor/folia/host/stillShellPorts.js", import.meta.url));
+      },
+    },
     {
       name: "vncs-tempera-manual-drum-source",
       enforce: "pre",
@@ -43,6 +54,7 @@ export default defineConfig(({ command }) => ({
     "vncs-sonnet-runtime": fileURLToPath(new URL("./vendor/folia/host/sonnetRuntime.js", import.meta.url)),
     "vncs-lumiere-runtime": fileURLToPath(new URL("./vendor/folia/host/lumiereRuntime.js", import.meta.url)),
     "vncs-tempera-runtime": fileURLToPath(new URL("./vendor/folia/host/temperaRuntime.js", import.meta.url)),
+    "vncs-still-renderer": fileURLToPath(new URL("./vendor/folia/host/stillRenderer.jsx", import.meta.url)),
   } },
   base: "./",
   build: { license: { fileName: "THIRD_PARTY_LICENSES.md" } },

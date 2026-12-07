@@ -9,7 +9,7 @@ Base da auditoria: 40de53f, branch main. O Git remoto confirmou os quatro PRs co
 | Letras | Prévia, TXT e Markdown como texto, SRT/VTT, LRC, TTML/XML compatível e UTF-16 com BOM. ZIP em memória no processo principal, com seleção e limites. Seleções múltiplas são concatenadas na ordem do arquivo. |
 | Músicas | Biblioteca local, pesquisa, editor e uso em áreas separadas. MusicBrainz fornece metadados. Google abre a pesquisa externa. Categorias adicionais e integração autorizada de letras seguem pendentes. |
 | Bíblia | Leitura contínua, seleção inline, pesquisa e navegação por capítulo. A tabela de livros fica recolhida na abertura. A edição fornece referência e texto de cada versículo. Estrutura editorial depende da fonte. Atribuição CC BY 3.0 Brasil preservada. |
-| Motion | O Motion Studio abre os ajustes dos originais Sonnet, Lumiere e Tempera e mantém o editor de animações de slides em uma área própria. Prévia e telão usam os mesmos runtimes. Outros renderizadores, presets por estilo e redesign global seguem pendentes. |
+| Motion | O Motion Studio abre os ajustes dos originais Sonnet, Lumiere, Tempera e Still e mantém o editor de animações de slides em uma área própria. Prévia e telão usam as mesmas implementações. Outros renderizadores, presets por estilo e redesign global seguem pendentes. |
 | Editor, mídia e cultos | Fluxos preservados. Histórico completo, templates, deduplicação de mídia e refinamentos do roteiro seguem pendentes. |
 | Segurança | O novo canal de ZIP é exclusivo da janela do operador. Faltam ensaios de disco cheio, memória/GPU e sessões prolongadas. |
 | Mensagens | Boas-vindas, salvamento, adição à biblioteca e erro na abertura com detalhe técnico. Mensagens de inicialização, finalização e conclusão do instalador seguem pendentes. |
@@ -29,8 +29,8 @@ O catálogo abaixo foi conferido nos campos `mode` dos arquivos `entry.tsx` do F
 
 | Estado | IDs originais |
 | --- | --- |
-| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera` |
-| Pendente | `cadenza`, `cappella`, `claddagh`, `classic`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo`, `still`, `tilt` |
+| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera`, `still` |
+| Pendente | `cadenza`, `cappella`, `claddagh`, `classic`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo`, `tilt` |
 
 Os efeitos locais do Lyrics Studio ficam fora dessa contagem. Mesmo quando o rótulo coincide, o estilo local não corresponde ao código upstream.
 
@@ -40,6 +40,8 @@ Lumiere usa o compilador e o runtime Pixi originais do Folia. A ponte fornece o 
 
 Tempera usa o compilador e o runtime Pixi originais. O relógio de batidas upstream permanece inativo sem uma faixa vinculada. O lookup de bateria recebe ausência de dados pela ponte manual, limitada aos dois imports do Tempera. Isso conserva o caminho original sem batidas e evita carregar o pipeline de separação de instrumentos do Folia. O modo sincronizado com análise real continua pendente. Os controles de câmera, movimento dos caracteres, marcas nos cantos e transições usam o `setTuning` original e persistem em uma preferência própria.
 
-O próximo grupo é Still, Classic e Tilt. Still usa o shell compartilhado com o fundo desativado e serve como primeiro teste da integração do shell. Classic e Tilt também precisam do contexto de execução, das camadas de fundo, do registro Folium e das dependências de interface do player.
+Still usa sua entrada, componente React e shell originais. O estilo é estático e usa três posições de letra, sem canvas ou animação temporal. A integração mantém o fundo desativado, fornece as portas vazias do player e isola as classes originais compiladas com Tailwind CSS 4.3.3 em Shadow DOM. O host preserva o nó durante os ajustes de escala da letra e da tradução e de visibilidade da tradução. O smoke verifica layout, troca manual, restauração, persistência após reiniciar e as trocas de ida e volta com os três renderizadores Pixi.
+
+Classic e Tilt continuam pendentes. Usam o shell, o relógio e as camadas de fundo. A porta sem fundo do piloto Still rejeita o modo com backdrop. A revisão visual de Still com o aplicativo Folia executado separadamente continua pendente. A verificação atual confirma as classes compiladas e o DOM do componente original no VNCS.
 
 Validação desta etapa: 33 testes automatizados, build e smoke desktop com dois monitores. O smoke compara frames do runtime Tempera em execução, verifica atualização no mesmo canvas e recuperação dos ajustes após reiniciar o aplicativo. A sequência Sonnet → Tempera → Lumiere → Tempera → Sonnet verifica as quatro transições em uma sessão manual pausada. A comparação mede a mudança entre frames do VNCS. Uma comparação com uma captura separada do aplicativo Folia ainda não foi feita. Reconexão física, três monitores e medições prolongadas de GPU seguem pendentes.

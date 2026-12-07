@@ -186,8 +186,20 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     lyrics.tune(tuning ?? undefined, "tempera");
     return tuning;
   });
-  const isVisualizer = (value) => value === "sonnet" || value === "lumiere" || value === "tempera";
+  const stillKey = "motion.still.tuning";
+  const validStill = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 3 &&
+    typeof value.hideTranslationSubtitle === "boolean" &&
+    [value.lyricsFontScale, value.subtitleFontScale].every((number) => Number.isFinite(number) && number >= 0.5 && number <= 2);
+  lyricChannel("get-still-tuning", empty, () => readTuning(stillKey, validStill));
+  lyricChannel("save-still-tuning", (args) => args.length === 1 && (args[0] === null || validStill(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(stillKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined, "still");
+    return tuning;
+  });
+  const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still"].includes(value);
   function visualizerTuning(id) {
+    if (id === "still") return readTuning(stillKey, validStill) ?? undefined;
     if (id === "tempera") return readTuning(temperaKey, validTempera) ?? undefined;
     if (id === "lumiere") return readTuning(lumiereKey, validLumiere) ?? undefined;
     return readTuning() ?? undefined;

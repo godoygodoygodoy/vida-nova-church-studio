@@ -3,6 +3,7 @@ import type { LyricsSession } from "../../shared/ipc/lyrics";
 import { SonnetPreview } from "./SonnetPreview";
 import { LumierePreview } from "./LumierePreview";
 import { TemperaPreview } from "./TemperaPreview";
+import { StillPreview } from "./StillPreview";
 import "./lyrics.css";
 
 export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
@@ -16,11 +17,14 @@ export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
       const elapsed = session.paused ? 0 : Math.max(0, performance.timeOrigin + performance.now() - session.changedAt) / 1000;
       const position = Math.min(end, session.time + elapsed);
       setTime(position);
-      if (!session.paused && position < end) frame = requestAnimationFrame(tick);
+      if (session.visualizer !== "still" && !session.paused && position < end) frame = requestAnimationFrame(tick);
     }
     tick();
     return () => cancelAnimationFrame(frame);
   }, [session]);
+  if (session.visualizer === "still") {
+    return <StillPreview document={session.document} index={session.index} tuning={session.settings.tuning} />;
+  }
   if (session.visualizer === "tempera") {
     return <TemperaPreview document={session.document} time={time} tuning={session.settings.tuning} />;
   }

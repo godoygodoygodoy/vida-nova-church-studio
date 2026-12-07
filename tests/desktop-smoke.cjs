@@ -85,6 +85,7 @@ async function launch(check) {
 
 async function main() {
   const id = randomUUID();
+  const stillTuning = { lyricsFontScale: 1.25, subtitleFontScale: 1.35, hideTranslationSubtitle: false };
   const temperaTuning = { cameraIntensity: 0.45, glyphMotion: 1.4, showCornerMarks: false, enableTransitions: false };
   const motion = { family: "mask", variant: 2, unit: "block", start: 0, duration: 300, speed: 1,
     stagger: 0, intensity: 1, easing: "out", keyframes: [{ time: 0, value: 0 }, { time: 1, value: 1 }] };
@@ -230,7 +231,7 @@ async function main() {
     const lumiereTuning = { lightIntensity: 1.7, fogDensity: 0.2, darkField: 0.4 };
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveLumiereTuning(${JSON.stringify(lumiereTuning)})`)).value, lumiereTuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getLumiereTuning()")).value, lumiereTuning);
-    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(3)').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-tempera-status=ready] canvas')?.width > 0")));
     const temperaClip = await evaluate(`(() => {
       const canvas = document.querySelector('[data-tempera-status=ready] canvas');
@@ -244,6 +245,16 @@ async function main() {
     assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning({ glyphMotion: 9 })")).code, "INVALID_ARGUMENT");
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveTemperaTuning(${JSON.stringify(temperaTuning)})`)).value, temperaTuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await retry(async () => assert.equal(await evaluate(`(() => {
+      const shell = document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.visualizer-still');
+      return !!shell && getComputedStyle(shell).display === 'flex' &&
+        getComputedStyle(shell.querySelector('.leading-tight')).fontSize === '40px';
+    })()`), true));
+    await evaluate("Array.from(document.querySelectorAll('button')).find(button => button.textContent === 'Próximo verso').click()");
+    await retry(async () => assert.match(await evaluate(
+      "document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.leading-tight')?.textContent"
+    ), /Tua luz/));
     await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:first-child').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
@@ -283,7 +294,7 @@ async function main() {
     const liveLyrics = {
       version: 1, sourceFormat: "lrc", offsetMs: 0, duration: 10, title: "Sonnet ao vivo",
       lines: ["Primeira linha", "Linha recuperada"].map((text, i) => ({
-        id: String(i), text, startTime: i * 5, endTime: (i + 1) * 5, words: [],
+        id: String(i), text, translation: `Tradução ${i + 1}`, startTime: i * 5, endTime: (i + 1) * 5, words: [],
       })),
     };
     assert.equal((await evaluate("window.studio.lyrics.start({}, 0)")).code, "INVALID_ARGUMENT");
@@ -355,6 +366,41 @@ async function main() {
       assert.equal((await evaluate("window.studio.lyrics.command('next')")).value.active.index, 1);
       await retry(async () => assert.ok(await screen("document.querySelector('[data-lyrics-line=\"1\"] [data-tempera-status=ready] canvas')?.width > 0")));
       assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+    }
+    for (const style of ["sonnet", "lumiere", "tempera"]) {
+      assert.ok((await evaluate(`window.studio.lyrics.switchVisualizer(${JSON.stringify(style)})`)).ok);
+      await retry(async () => assert.ok(await screen(`document.querySelector('[data-${style}-status=ready] canvas')?.width > 0`)));
+      const switched = await evaluate("window.studio.lyrics.switchVisualizer('still')");
+      assert.equal(switched.value.active.id, liveSonnet.value.active.id);
+      assert.equal(switched.value.active.index, 0);
+      assert.equal(switched.value.active.paused, true);
+      await retry(async () => assert.equal(await screen(
+        "document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.leading-tight')?.textContent"
+      ), liveLyrics.lines[0].text));
+      await screen("window.stillTestRoot = document.querySelector('[data-folia-still]'); true");
+      assert.ok((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify(stillTuning)})`)).ok);
+      await retry(async () => assert.equal(await screen(`(() => {
+        const host = document.querySelector('[data-folia-still]');
+        return host === window.stillTestRoot && host.shadowRoot.querySelector('.leading-tight').style.scale === '1.25' &&
+          host.shadowRoot.querySelector('.tracking-wide.mt-3').style.scale === String(1.25 * 1.35);
+      })()`), true));
+      assert.ok((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify({ ...stillTuning, hideTranslationSubtitle: true })})`)).ok);
+      await retry(async () => assert.equal(await screen(
+        "!!document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.tracking-wide.mt-3')"
+      ), false));
+      assert.ok((await evaluate("window.studio.lyrics.saveStillTuning(null)")).ok);
+      await retry(async () => assert.equal(await screen(
+        "document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.leading-tight')?.style.scale"
+      ), "1"));
+      assert.equal((await evaluate("window.studio.lyrics.command('next')")).value.active.index, 1);
+      await retry(async () => assert.equal(await screen(
+        "document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.leading-tight')?.textContent"
+      ), liveLyrics.lines[1].text));
+      assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+      const back = await evaluate(`window.studio.lyrics.switchVisualizer(${JSON.stringify(style)})`);
+      assert.equal(back.value.active.index, 0);
+      assert.equal(back.value.active.paused, true);
+      await retry(async () => assert.ok(await screen(`document.querySelector('[data-${style}-status=ready] canvas')?.width > 0`)));
     }
     assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
     assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
@@ -445,9 +491,12 @@ async function main() {
     await retry(async () => assert.equal(await evaluate(
       `JSON.parse(localStorage.getItem("vncs.presentation.draft.${id}"))?.title`), ""));
     assert.equal((await evaluate(`window.studio.lyrics.saveTemperaTuning(${JSON.stringify(temperaTuning)})`)).ok, true);
+    assert.equal((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify(stillTuning)})`)).ok, true);
   });
   await launch(async (evaluate) => {
     assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
+    assert.deepEqual((await evaluate("window.studio.lyrics.getStillTuning()")).value, stillTuning);
+    assert.equal((await evaluate("window.studio.lyrics.saveStillTuning(null)")).ok, true);
     assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning(null)")).ok, true);
     const result = await evaluate("window.studio.presentations.list()");
     assert.ok(result.ok);
