@@ -14,6 +14,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, 
 
 export function SongsPage({ openPresentation }: { openPresentation: (id: string) => void }) {
   const studio = window.studio;
+  const [view, setView] = useState<"local" | "online" | "editor" | "use">("local");
   const [songs, setSongs] = useState<Song[]>([]);
   const [draft, setDraft] = useState<Song>();
   const [query, setQuery] = useState("");
@@ -44,7 +45,8 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
       if (!result?.ok) throw new Error();
       setDraft(result.value);
       setSongs((list) => [result.value, ...list.filter((item) => item.id !== result.value.id)]);
-      setStatus("Música salva.");
+      setStatus(saved ? "Alterações salvas com sucesso! Posso ouvir um amém?" :
+        "Música adicionada à biblioteca! Eita glórias! Vamos louvar ao Senhor!!");
     } catch { setStatus("Não foi possível salvar a música. Confira os campos e o limite de 250 slides."); }
     finally { setPending(false); }
   }
@@ -126,12 +128,20 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
   const saved = songs.find((item) => item.id === draft?.id);
   return <section className="studio-page">
     <header className="studio-heading"><h1>Biblioteca de músicas</h1>
-      <button onClick={() => { setDraft(freshSong()); setLyricsInput(""); }}>Nova música</button></header>
-    <div className="studio-workspace">
-      <aside className="studio-catalog">
+      <button onClick={() => { setDraft(freshSong()); setLyricsInput(""); setView("editor"); }}>Nova música</button></header>
+    <nav className="studio-actions song-view-picker" aria-label="Áreas da biblioteca">
+      <button aria-pressed={view === "local"} onClick={() => setView("local")}>Biblioteca local</button>
+      <button aria-pressed={view === "online"} onClick={() => setView("online")}>Pesquisa online</button>
+      <button disabled={!draft} aria-pressed={view === "editor"} onClick={() => setView("editor")}>Editor</button>
+      <button disabled={!saved?.sections.some((section) => section.slides.length)} aria-pressed={view === "use"} onClick={() => setView("use")}>Usar música</button>
+    </nav>
+    <div className="song-workspace">
+      {view === "local" && <section className="studio-catalog" aria-label="Músicas locais">
         <label>Pesquisar na biblioteca <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {songs.filter((item) => fold([item.title, item.artist, ...item.sections.flatMap((part) => part.slides)].join(" ")).includes(fold(query)))
-          .map((item) => <button key={item.id} aria-pressed={item.id === draft?.id} onClick={() => { setDraft(item); setLyricsInput(item.sections.flatMap((part) => part.slides).join("\n\n")); }}>{item.title}</button>)}
+          .map((item) => <button key={item.id} aria-pressed={item.id === draft?.id} onClick={() => { setDraft(item); setView("editor"); setLyricsInput(item.sections.flatMap((part) => part.slides).join("\n\n")); }}>{item.title}</button>)}
+      </section>}
+      {view === "online" && <section className="studio-catalog" aria-label="Pesquisa de metadados">
         <form className="studio-catalog" onSubmit={(event) => { event.preventDefault(); void search(); }}>
           <label>Título ou artista online <input value={online} maxLength={120} onChange={(event) => setOnline(event.target.value)} /></label>
           <div className="studio-actions">
@@ -147,8 +157,8 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
           setDraft(existing ?? { ...freshSong(), title: result.title, artist: result.artist, source: { provider: "MusicBrainz", id: result.id } });
           setStatus(existing ? "Música já importada." : "Confira os metadados antes de salvar.");
         }}>{result.title} · {result.artist || "Artista não informado"}</button>)}
-      </aside>
-      {draft ? <div className="presentation-editor">
+      </section>}
+      {view === "editor" && draft && <div className="presentation-editor">
         <div className="studio-fields">
           {([["title", "Título", 120], ["artist", "Artista ou ministério", 120], ["composer", "Compositor", 120], ["key", "Tom", 24]] as const)
             .map(([name, label, limit]) => <label key={name}>{label}<input value={draft[name]} maxLength={limit}
@@ -162,7 +172,13 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
         </div>
         <label>Observações <textarea value={draft.notes} maxLength={4000} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} /></label>
         {draft.source && <small>Metadados de {draft.source.provider} · {draft.source.id}</small>}
-        <section className="song-lyrics-composer">\n          <div><span className="section-overline">EDITOR DE LETRAS</span><h2>Digite ou cole a letra</h2><p>Separe as partes com uma linha em branco. Depois organize cada parte em um slide e ajuste os versos manualmente.</p></div>\n          <textarea aria-label="Letra completa da música" rows={9} maxLength={250000} placeholder={"Digite ou cole aqui a letra da música...\n\nVerso\n\nRefrão"} value={lyricsInput} onChange={(event) => setLyricsInput(event.target.value)} />\n          <div className="studio-actions"><label>Quebra automática <select value={linesPerSlide} onChange={(event) => setLinesPerSlide(Number(event.target.value) as 2 | 4)}><option value={2}>A cada 2 linhas</option><option value={4}>A cada 4 linhas</option></select></label><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>\n        </section>\n        <h2>Seções e slides</h2>\n        <div className="song-section-presets">{sectionNames.map((name) => <button type="button" key={name} onClick={() => addSection(name)}>+ {name}</button>)}</div>
+        <section className="song-lyrics-composer">
+          <div><span className="section-overline">EDITOR DE LETRAS</span><h2>Digite ou cole a letra</h2><p>Separe as partes com uma linha em branco. Depois organize cada parte em um slide e ajuste os versos manualmente.</p></div>
+          <textarea aria-label="Letra completa da música" rows={9} maxLength={250000} placeholder={"Digite ou cole aqui a letra da música...\n\nVerso\n\nRefrão"} value={lyricsInput} onChange={(event) => setLyricsInput(event.target.value)} />
+          <div className="studio-actions"><label>Quebra automática <select value={linesPerSlide} onChange={(event) => setLinesPerSlide(Number(event.target.value) as 2 | 4)}><option value={2}>A cada 2 linhas</option><option value={4}>A cada 4 linhas</option></select></label><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>
+        </section>
+        <h2>Seções e slides</h2>
+        <div className="song-section-presets">{sectionNames.map((name) => <button type="button" key={name} onClick={() => addSection(name)}>+ {name}</button>)}</div>
         {draft.sections.map((section, index) => <section key={section.id} className="studio-record">
           <label>Nome da seção <input list="song-sections" maxLength={120} value={section.name}
             onChange={(event) => updateSection(index, (item) => ({ ...item, name: event.target.value }))} /></label>
@@ -204,19 +220,22 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
               if (!window.confirm("Excluir esta música?")) return;
               void studio?.songs.remove(saved.id).then((result) => {
                 if (!result.ok || !result.value) throw new Error();
-                setSongs((list) => list.filter((item) => item.id !== saved.id)); setDraft(undefined);
+                setSongs((list) => list.filter((item) => item.id !== saved.id)); setDraft(undefined); setView("local");
               }).catch(() => setStatus("Não foi possível excluir. Verifique se a música está em um culto."));
             }}>Excluir música</button>
           </>}
         </div>
-        {saved?.sections.some((section) => section.slides.length) && <div className="studio-actions">
+      </div>}
+      {view === "use" && saved && <section className="presentation-editor">
+        <h2>{saved.title}</h2>
+        <div className="studio-actions">
           <button onClick={() => void useSong(saved, true)}>Projetar música salva</button>
           <label>Apresentação <select value={target} onChange={(event) => setTarget(event.target.value)}>
             <option value="">Nova apresentação</option>{presentations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select></label>
           <button onClick={() => void useSong(saved, false)}>Adicionar slides da música</button>
-        </div>}
-      </div> : <p>Selecione ou cadastre uma música.</p>}
+        </div>
+      </section>}
     </div>
     <p role="status">{status}</p>
   </section>;

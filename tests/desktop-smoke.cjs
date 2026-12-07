@@ -125,7 +125,7 @@ async function main() {
     await evaluate(`(() => {
       const frame = document.querySelector('.lyrics-preview-frame');
       Object.assign(frame.style, { width: '640px', height: '360px', minHeight: '0', boxSizing: 'content-box' });
-      const input = document.querySelector('input[accept=".lrc,.vtt,.ttml"]');
+      const input = document.querySelector('input[accept^=".lrc,"]');
       const data = new DataTransfer();
       const lyrics = Array.from({ length: 160 }, (_, index) =>
         '[' + Math.floor(index / 15) + ':' + String(index * 4 % 60).padStart(2, '0') + '.00]Linha de teste ' + (index + 1)
@@ -134,6 +134,11 @@ async function main() {
       input.files = data.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
+    await retry(async () => assert.equal(await evaluate(`(() => {
+      const button = document.querySelector('.lyrics-import-preview button');
+      button?.click();
+      return !!button;
+    })()`), true));
     await retry(async () => assert.equal(await evaluate(`(() => {
       const canvas = document.querySelector('[data-sonnet-status=ready] canvas');
       return canvas?.clientWidth === 640 && canvas.clientHeight === 360 &&
@@ -158,6 +163,14 @@ async function main() {
     }
     const bible = await evaluate("window.studio.bible.search('João 3:16')");
     assert.ok(bible.ok && bible.value.some((verse) => verse.book === "JOH" && verse.number === "16"));
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el => el.textContent.trim().endsWith('Bíblia')).click()");
+    await retry(async () => assert.equal(await evaluate("!!document.querySelector('.bible-reading-flow .bible-verse-inline')"), true));
+    await evaluate("document.querySelector('.bible-reading-flow .bible-verse-inline').click()");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.bible-verse-inline').getAttribute('aria-pressed')"), "true"));
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el => el.textContent.includes('Biblioteca de músicas')).click()");
+    await retry(async () => assert.equal(await evaluate("!!document.querySelector('[aria-label=\"Músicas locais\"]')"), true));
+    await evaluate("Array.from(document.querySelectorAll('.song-view-picker button')).find(el => el.textContent === 'Pesquisa online').click()");
+    await retry(async () => assert.equal(await evaluate("!!document.querySelector('[aria-label=\"Pesquisa de metadados\"]')"), true));
     const range = await evaluate("window.studio.bible.search('João 3:16-18')");
     assert.deepEqual(range.value.map((verse) => verse.number), ["16", "17", "18"]);
     const displays = await evaluate("window.studio.projection.monitors()");

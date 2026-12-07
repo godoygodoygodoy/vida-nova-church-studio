@@ -661,3 +661,21 @@ button:focus-visible {
 .song-section-presets button{padding:8px 11px;border:1px solid #a78bfa40;border-radius:7px;background:#a78bfa12;color:#d8c9ff;cursor:pointer;font-size:11px}
 .song-section-presets button:hover{background:#a78bfa28}
 @media(max-width:1250px){.bible-periodic-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.bible-chapter-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.welcome-eagle-wrap{right:4%;opacity:.82}}
+
+.bible-reading{max-width:70ch;margin-inline:auto;padding:clamp(1rem,3vw,2rem)}
+.bible-reading-flow,.bible-search-results{font:1.25rem/1.9 Georgia,serif;color:#eadff3}
+.bible-reading .bible-verse-inline{all:unset;display:inline;cursor:pointer;border-radius:.25em}
+.bible-reading .bible-verse-inline sup{font:600 .75em system-ui;color:#d5a2ee}
+.bible-reading .bible-verse-inline:hover,.bible-reading .bible-verse-inline[aria-pressed=true]{background:#a300e645}
+.bible-reading .bible-verse-inline:focus-visible{outline:2px solid #d5a2ee;outline-offset:2px}
+.bible-search-results .bible-verse-inline{display:block;padding:.35em}
+.bible-table-panel summary{cursor:pointer;padding:.5rem}
+button.studio-action-primary:not(:disabled){background:#a300e6;color:white;border-color:#d479fc}
+
+.studio-page{--studio-accent:#a300e6;--studio-focus:#d898ff}
+.studio-page :is(input:not([type=checkbox],[type=range],[type=file],[type=color]),select,textarea){color:inherit;background:#160f1e;border:1px solid #463153;border-radius:.55rem;padding:.55rem .7rem}
+.studio-page :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--studio-focus);outline-offset:3px}
+.studio-page :is(input[type=range],input[type=checkbox]){accent-color:var(--studio-accent)}
+.song-view-picker{margin-block:0 1rem}
+.song-view-picker button[aria-pressed=true]{border-color:var(--studio-focus);background:#351248}
+.song-workspace{max-width:75rem}

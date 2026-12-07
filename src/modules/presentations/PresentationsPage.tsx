@@ -62,7 +62,7 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
         removeDraft(next.id, next);
         setDrafts(readDrafts());
         setRecords((list) => [result.value, ...list.filter((item) => item.id !== next.id)]);
-        if (sequence === revision.current) setStatus("Salvo");
+        if (sequence === revision.current) setStatus("Alterações salvas com sucesso! Posso ouvir um amém?");
       } catch {
         if (sequence === revision.current) {
           setFailed(true);
@@ -136,7 +136,7 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
       <button aria-pressed={!motionMode} onClick={() => setMotionMode(false)}>Light</button>
       <button aria-pressed={motionMode} onClick={() => setMotionMode(true)}>Motion</button>
       <button onClick={create}>Nova apresentação</button>
-      {document && <button disabled={failed || !document.title.trim() || !document.slides[index]} onClick={() => void project()}>Iniciar ao vivo</button>}
+      {document && <button disabled={failed || !document.title.trim() || !document.slides[index]} className="studio-action-primary" onClick={() => void project()}>Apresentar ao vivo</button>}
     </div></header>
     <div className="studio-workspace">
       <aside className="studio-catalog">

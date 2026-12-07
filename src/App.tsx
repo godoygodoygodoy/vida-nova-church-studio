@@ -121,10 +121,7 @@ function OperatorApp() {
                     <br />
                     <span>uma nova experiência.</span>
                   </h1>
-                  <p>
-                    Organize apresentações, prepare músicas e crie
-                    experiências visuais para cada momento.
-                  </p>
+                  <p>A Paz do Senhor Jesus Cristo Irmão(ã)!! Seja bem-vindo(a) ao Vida Nova Church Studio!</p>
                 </div>
 
                 <EagleOrbit />
@@ -145,8 +142,8 @@ function OperatorApp() {
                   >
                     <div className="quick-icon purple">▤</div>
                     <div>
-                      <h3>Nova apresentação</h3>
-                      <p>Prepare uma apresentação do zero.</p>
+                      <h3>Apresentar ao vivo</h3>
+                      <p>Abra uma apresentação e envie os slides ao telão.</p>
                     </div>
                     <span className="card-arrow">↗</span>
                   </button>

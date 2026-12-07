@@ -48,7 +48,7 @@ A busca local precede a consulta externa na interface. A integração online enc
 - [Lyrics.ovh](https://github.com/NTag/lyrics.ovh#lyrics-sources) agrega fontes. A licença MIT do código não resolve as permissões do conteúdo retornado.
 - [Vagalume](https://www.vagalume.com.br/terms/) restringe cópia e distribuição do conteúdo da plataforma. A integração exigiria autorização aplicável ao VNCS.
 
-- [Bíblia Livre, edição de fevereiro de 2018](https://ebible.org/find/details.php?id=porbr2018), licença CC BY 4.0. Créditos em [NOTICE.md](../resources/bible/NOTICE.md).
+- [Bíblia Livre, edição de fevereiro de 2018](https://ebible.org/find/details.php?id=porbr2018), licença CC BY 3.0 Brasil. Créditos em [NOTICE.md](../resources/bible/NOTICE.md).
 - [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) oferece pesquisa de título e artista para uso não comercial. O VNCS importa metadados com origem. Pesquisa por trecho e importação de letras ficam pendentes de autorização, contrato e credenciais de um provedor como SongSelect/CCLI ou Musixmatch. A biblioteca aceita cadastro manual offline.
 - A prévia de modelos usa Three.js e aceita GLB ou glTF com recursos incorporados e OBJ sem materiais externos. A águia atual do dashboard só deve ser alterada quando a revisão solicitada do arquivo for confirmada.
 
