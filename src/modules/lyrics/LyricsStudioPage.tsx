@@ -4,7 +4,9 @@ import { LyricsLiveControls } from "./LyricsLiveControls";
 import { SonnetControls } from "../motion/SonnetControls";
 import { LumiereControls } from "../motion/LumiereControls";
 import { LumierePreview } from "./LumierePreview";
-import type { LumiereTuning, OriginalVisualizer, SonnetTuning } from "../../shared/ipc/lyrics";
+import { TemperaControls } from "../motion/TemperaControls";
+import { TemperaPreview } from "./TemperaPreview";
+import type { LumiereTuning, OriginalVisualizer, SonnetTuning, TemperaTuning } from "../../shared/ipc/lyrics";
 import { parseLrc } from "./parser";
 import { importLyricFile, lyricExtensions } from "./import-lyrics";
 import { defaultLyricVisualizerSettings, lyricVisualizerModes, LyricsVisualizer } from "./visualizers";
@@ -23,6 +25,7 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
   const [tuning, setTuning] = useState<SonnetTuning>();
   const [visualizer, setVisualizer] = useState<OriginalVisualizer>("sonnet");
   const [lumiereTuning, setLumiereTuning] = useState<LumiereTuning>();
+  const [temperaTuning, setTemperaTuning] = useState<TemperaTuning>();
   const [time, setTime] = useState(2);
   const [playbackMode, setPlaybackMode] = useState<"manual" | "audio">("manual");
   const [message, setMessage] = useState("Prévia de demonstração. Importe um arquivo de letras sincronizadas para testar.");
@@ -157,12 +160,16 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
       <div className="lyrics-mode-picker" role="group" aria-label="Renderizador original">
         <button aria-pressed={visualizer === "sonnet"} onClick={() => setVisualizer("sonnet")}>Sonnet</button>
         <button aria-pressed={visualizer === "lumiere"} onClick={() => setVisualizer("lumiere")}>Lumiere</button>
+        <button aria-pressed={visualizer === "tempera"} onClick={() => setVisualizer("tempera")}>Tempera</button>
       </div>
-      {visualizer === "sonnet" ? <SonnetControls onChange={setTuning} /> : <LumiereControls onChange={setLumiereTuning} />}
+      {visualizer === "sonnet" && <SonnetControls onChange={setTuning} />}
+      {visualizer === "lumiere" && <LumiereControls onChange={setLumiereTuning} />}
+      {visualizer === "tempera" && <TemperaControls onChange={setTemperaTuning} />}
     </>}
     {motion && playbackMode === "manual" && <button onClick={replayCue}>Reproduzir trecho na prévia</button>}
     <div className="lyrics-preview-frame">
-      {motion && visualizer === "lumiere" ? <LumierePreview document={document} time={time} tuning={lumiereTuning} />
+      {motion && visualizer === "tempera" ? <TemperaPreview document={document} time={time} tuning={temperaTuning} />
+        : motion && visualizer === "lumiere" ? <LumierePreview document={document} time={time} tuning={lumiereTuning} />
         : mode === "sonnet" ? <SonnetPreview document={document} time={time} tuning={tuning} /> : <LyricsVisualizer document={document} time={time} settings={settings}
         currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />}
     </div>

@@ -6,6 +6,15 @@ export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     {
+      name: "vncs-tempera-manual-drum-source",
+      enforce: "pre",
+      resolveId(source, importer) {
+        if (source !== "../../../services/analysis/drumHits") return;
+        if (!importer?.replace(/\\/g, "/").match(/\/vendor\/folia-source\/src\/components\/visualizer\/tempera\/(createTemperaPixiRuntime|temperaInkFlash)\.ts$/)) return;
+        return fileURLToPath(new URL("./vendor/folia/host/temperaManualDrums.js", import.meta.url));
+      },
+    },
+    {
       name: "studio-content-security-policy",
       transformIndexHtml() {
         const dev = command === "serve";
@@ -33,6 +42,7 @@ export default defineConfig(({ command }) => ({
   resolve: { alias: {
     "vncs-sonnet-runtime": fileURLToPath(new URL("./vendor/folia/host/sonnetRuntime.js", import.meta.url)),
     "vncs-lumiere-runtime": fileURLToPath(new URL("./vendor/folia/host/lumiereRuntime.js", import.meta.url)),
+    "vncs-tempera-runtime": fileURLToPath(new URL("./vendor/folia/host/temperaRuntime.js", import.meta.url)),
   } },
   base: "./",
   build: { license: { fileName: "THIRD_PARTY_LICENSES.md" } },

@@ -15,7 +15,8 @@ export function LyricsLiveControls({ document, index, canStart, visualizer = "so
     catch { setError(true); }
   }
   const lines = session?.document.lines ?? [];
-  const label = visualizer === "lumiere" ? "Lumiere" : "Sonnet";
+  const labels = { sonnet: "Sonnet", lumiere: "Lumiere", tempera: "Tempera" };
+  const label = labels[visualizer];
   return <div className="studio-actions lyrics-manual-transport" aria-label="Projeção de letras">
     <button disabled={!canStart || !document.lines.length} onClick={() => void run(() => api.start(document, Math.max(0, index), visualizer))}>
       Projetar {label}

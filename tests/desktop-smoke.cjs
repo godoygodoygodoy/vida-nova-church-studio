@@ -85,6 +85,7 @@ async function launch(check) {
 
 async function main() {
   const id = randomUUID();
+  const temperaTuning = { cameraIntensity: 0.45, glyphMotion: 1.4, showCornerMarks: false, enableTransitions: false };
   const motion = { family: "mask", variant: 2, unit: "block", start: 0, duration: 300, speed: 1,
     stagger: 0, intensity: 1, easing: "out", keyframes: [{ time: 0, value: 0 }, { time: 1, value: 1 }] };
   const slide = {
@@ -214,7 +215,7 @@ async function main() {
     const tuning = { cameraIntensity: 0.4, typographyMotion: 1.5, mgDensity: 0.6, enableTransitions: false };
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveSonnetTuning(${JSON.stringify(tuning)})`)).value, tuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getSonnetTuning()")).value, tuning);
-    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(2)').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-lumiere-status=ready] canvas')?.width > 0")));
     const lumiereClip = await evaluate(`(() => {
       const canvas = document.querySelector('[data-lumiere-status=ready] canvas');
@@ -229,6 +230,20 @@ async function main() {
     const lumiereTuning = { lightIntensity: 1.7, fogDensity: 0.2, darkField: 0.4 };
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveLumiereTuning(${JSON.stringify(lumiereTuning)})`)).value, lumiereTuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getLumiereTuning()")).value, lumiereTuning);
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await retry(async () => assert.ok(await evaluate("document.querySelector('[data-tempera-status=ready] canvas')?.width > 0")));
+    const temperaClip = await evaluate(`(() => {
+      const canvas = document.querySelector('[data-tempera-status=ready] canvas');
+      canvas.scrollIntoView({ block: 'center' });
+      const rect = canvas.getBoundingClientRect();
+      return {x: rect.x + 30, y: rect.y + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
+    })()`);
+    const temperaFrame = await evaluate.capture(temperaClip);
+    await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
+    await retry(async () => assert.notEqual(await evaluate.capture(temperaClip), temperaFrame));
+    assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning({ glyphMotion: 9 })")).code, "INVALID_ARGUMENT");
+    assert.deepEqual((await evaluate(`window.studio.lyrics.saveTemperaTuning(${JSON.stringify(temperaTuning)})`)).value, temperaTuning);
+    assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
     await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:first-child').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
@@ -313,6 +328,34 @@ async function main() {
     )));
     assert.equal((await evaluate("window.studio.lyrics.switchVisualizer('sonnet')")).value.active.index, 0);
     await retry(async () => assert.ok(await screen("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
+    for (const style of ["tempera", "lumiere", "tempera", "sonnet"]) {
+      const switched = await evaluate(`window.studio.lyrics.switchVisualizer(${JSON.stringify(style)})`);
+      assert.equal(switched.value.active.id, liveSonnet.value.active.id);
+      assert.equal(switched.value.active.index, 0);
+      assert.equal(switched.value.active.paused, true);
+      await retry(async () => assert.ok(await screen(
+        `document.querySelector('[data-lyrics-line="0"] [data-${style}-status=ready] canvas')?.width > 0`
+      )));
+      if (style !== "tempera") continue;
+      const saved = (await evaluate("window.studio.lyrics.getTemperaTuning()")).value;
+      assert.deepEqual(switched.value.active.settings.tuning, saved ?? undefined);
+      await screen("window.temperaTestCanvas = document.querySelector('[data-tempera-status=ready] canvas'); true");
+      const outputClip = saved && await screen(`(() => {
+        const { x, y, width, height } = window.temperaTestCanvas.getBoundingClientRect();
+        return { x, y, width, height, scale: 1 };
+      })()`);
+      const tunedFrame = outputClip && await screen.capture(outputClip);
+      assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning(null)")).ok, true);
+      assert.equal((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, null);
+      await retry(async () => {
+        assert.equal((await screen("window.studioOutput.lyrics.state()")).value.active.settings.tuning, undefined);
+        assert.equal(await screen("window.temperaTestCanvas === document.querySelector('[data-tempera-status=ready] canvas')"), true);
+      });
+      if (outputClip) await retry(async () => assert.notEqual(await screen.capture(outputClip), tunedFrame));
+      assert.equal((await evaluate("window.studio.lyrics.command('next')")).value.active.index, 1);
+      await retry(async () => assert.ok(await screen("document.querySelector('[data-lyrics-line=\"1\"] [data-tempera-status=ready] canvas')?.width > 0")));
+      assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+    }
     assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
     assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
     for (const output of [screen, stage]) {
@@ -401,8 +444,11 @@ async function main() {
     })()`);
     await retry(async () => assert.equal(await evaluate(
       `JSON.parse(localStorage.getItem("vncs.presentation.draft.${id}"))?.title`), ""));
+    assert.equal((await evaluate(`window.studio.lyrics.saveTemperaTuning(${JSON.stringify(temperaTuning)})`)).ok, true);
   });
   await launch(async (evaluate) => {
+    assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
+    assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning(null)")).ok, true);
     const result = await evaluate("window.studio.presentations.list()");
     assert.ok(result.ok);
     assert.deepEqual(result.value.find((item) => item.id === id).slides, document.slides);

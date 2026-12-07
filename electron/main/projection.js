@@ -175,8 +175,23 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     lyrics.tune(tuning ?? undefined, "lumiere");
     return tuning;
   });
-  const isVisualizer = (value) => value === "sonnet" || value === "lumiere";
-  const visualizerTuning = (id) => (id === "lumiere" ? readTuning(lumiereKey, validLumiere) : readTuning()) ?? undefined;
+  const temperaKey = "motion.tempera.tuning";
+  const validTempera = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 4 &&
+    typeof value.enableTransitions === "boolean" && typeof value.showCornerMarks === "boolean" &&
+    [value.cameraIntensity, value.glyphMotion].every((number) => Number.isFinite(number) && number >= 0 && number <= 2);
+  lyricChannel("get-tempera-tuning", empty, () => readTuning(temperaKey, validTempera));
+  lyricChannel("save-tempera-tuning", (args) => args.length === 1 && (args[0] === null || validTempera(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(temperaKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined, "tempera");
+    return tuning;
+  });
+  const isVisualizer = (value) => value === "sonnet" || value === "lumiere" || value === "tempera";
+  function visualizerTuning(id) {
+    if (id === "tempera") return readTuning(temperaKey, validTempera) ?? undefined;
+    if (id === "lumiere") return readTuning(lumiereKey, validLumiere) ?? undefined;
+    return readTuning() ?? undefined;
+  }
   lyricChannel("visualizer", (args) => args.length === 1 && isVisualizer(args[0]), (id) =>
     lyrics.switchVisualizer(id, visualizerTuning(id)));
   lyricChannel("start", ([document, index, visualizer = "sonnet", ...extra]) =>
