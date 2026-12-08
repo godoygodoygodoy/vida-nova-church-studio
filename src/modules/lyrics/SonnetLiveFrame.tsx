@@ -24,7 +24,10 @@ export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
     return () => cancelAnimationFrame(frame);
   }, [session]);
   if (session.visualizer === "classic") {
-    return <LatentPreview document={session.document} index={session.index} time={time} paused={session.paused} tuning={session.settings.tuning} />;
+    return <LatentPreview style="classic" document={session.document} index={session.index} time={time} paused={session.paused} tuning={session.settings.tuning} />;
+  }
+  if (session.visualizer === "tilt") {
+    return <LatentPreview style="tilt" document={session.document} index={session.index} time={time} paused={session.paused} tuning={session.settings.tuning} />;
   }
   if (session.visualizer === "still") {
     return <StillPreview document={session.document} index={session.index} tuning={session.settings.tuning} />;

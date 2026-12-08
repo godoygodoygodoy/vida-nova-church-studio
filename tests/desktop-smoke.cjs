@@ -86,6 +86,7 @@ async function launch(check) {
 async function main() {
   const id = randomUUID();
   const classicTuning = { enableWordRotation: false, breathingFloatMultiplier: 0.5, wordSpacing: 1.4 };
+  const tiltTuning = { splitProbability: 0.2, tiltStyleProbability: 0.8, colorScheme: "accentAll" };
   const stillTuning = { lyricsFontScale: 1.25, subtitleFontScale: 1.35, hideTranslationSubtitle: false };
   const temperaTuning = { cameraIntensity: 0.45, glyphMotion: 1.4, showCornerMarks: false, enableTransitions: false };
   const motion = { family: "mask", variant: 2, unit: "block", start: 0, duration: 300, speed: 1,
@@ -270,6 +271,14 @@ async function main() {
     await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
     await retry(async () => assert.notEqual(await evaluate.capture(classicClip), classicFrame));
     assert.ok((await evaluate(`window.studio.lyrics.saveClassicTuning(${JSON.stringify(classicTuning)})`)).ok);
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(6)').click()");
+    const tiltCanvas = "!!document.querySelector('[data-folia-tilt]')?.shadowRoot.querySelector('canvas')?.getContext('webgl2')";
+    await retry(async () => assert.equal(await evaluate(tiltCanvas), true));
+    const tiltFrame = await evaluate.capture(classicClip);
+    await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
+    await retry(async () => assert.notEqual(await evaluate.capture(classicClip), tiltFrame));
+    assert.equal((await evaluate("window.studio.lyrics.saveTiltTuning({splitProbability: 2, tiltStyleProbability: 0, colorScheme: 'default'})")).code, "INVALID_ARGUMENT");
+    assert.ok((await evaluate(`window.studio.lyrics.saveTiltTuning(${JSON.stringify(tiltTuning)})`)).ok);
     await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:first-child').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
@@ -446,6 +455,33 @@ async function main() {
       assert.equal(back.paused, true);
       await retry(async () => assert.equal(await screen(`!!document.querySelector('${previousSelector}')`), true));
     }
+    for (const style of ["sonnet", "lumiere", "tempera", "still", "classic"]) {
+      const previousSelector = ["still", "classic"].includes(style) ? `[data-folia-${style}]` : `[data-${style}-status=ready] canvas`;
+      assert.ok((await evaluate(`window.studio.lyrics.switchVisualizer('${style}')`)).ok);
+      await retry(async () => assert.equal(await screen(`!!document.querySelector('${previousSelector}')`), true));
+      const next = (await evaluate("window.studio.lyrics.switchVisualizer('tilt')")).value.active;
+      assert.equal(next.id, liveSonnet.value.active.id);
+      assert.equal(next.index, 0);
+      assert.equal(next.paused, true);
+      assert.deepEqual(next.settings.tuning, tiltTuning);
+      await retry(async () => assert.equal(await screen(tiltCanvas), true));
+      await screen("window.vncsTiltCanvas = document.querySelector('[data-folia-tilt]').shadowRoot.querySelector('canvas'); true");
+      assert.ok((await evaluate("window.studio.lyrics.saveTiltTuning(null)")).ok);
+      assert.equal((await evaluate("window.studio.lyrics.getTiltTuning()")).value, null);
+      await retry(async () => assert.equal(await screen(
+        "window.vncsTiltCanvas === document.querySelector('[data-folia-tilt]').shadowRoot.querySelector('canvas')"
+      ), true));
+      assert.equal((await evaluate("window.studio.lyrics.command('next')")).value.active.index, 1);
+      await retry(async () => assert.match(await screen(
+        "document.querySelector('[data-folia-tilt]').shadowRoot.textContent"
+      ), /recuperada/i));
+      assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+      assert.ok((await evaluate(`window.studio.lyrics.saveTiltTuning(${JSON.stringify(tiltTuning)})`)).ok);
+      const back = (await evaluate(`window.studio.lyrics.switchVisualizer('${style}')`)).value.active;
+      assert.equal(back.index, 0);
+      assert.equal(back.paused, true);
+      await retry(async () => assert.equal(await screen(`!!document.querySelector('${previousSelector}')`), true));
+    }
     assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
     assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
     for (const output of [screen, stage]) {
@@ -538,6 +574,8 @@ async function main() {
     assert.equal((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify(stillTuning)})`)).ok, true);
   });
   await launch(async (evaluate) => {
+    assert.deepEqual((await evaluate("window.studio.lyrics.getTiltTuning()")).value, tiltTuning);
+    assert.ok((await evaluate("window.studio.lyrics.saveTiltTuning(null)")).ok);
     assert.deepEqual((await evaluate("window.studio.lyrics.getClassicTuning()")).value, classicTuning);
     assert.ok((await evaluate("window.studio.lyrics.saveClassicTuning(null)")).ok);
     assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);

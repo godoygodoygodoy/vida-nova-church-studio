@@ -9,7 +9,7 @@ Base da auditoria: 40de53f, branch main. O Git remoto confirmou os quatro PRs co
 | Letras | Prévia, TXT e Markdown como texto, SRT/VTT, LRC, TTML/XML compatível e UTF-16 com BOM. ZIP em memória no processo principal, com seleção e limites. Seleções múltiplas são concatenadas na ordem do arquivo. |
 | Músicas | Biblioteca local, pesquisa, editor e uso em áreas separadas. MusicBrainz fornece metadados. Google abre a pesquisa externa. Categorias adicionais e integração autorizada de letras seguem pendentes. |
 | Bíblia | Leitura contínua, seleção inline, pesquisa e navegação por capítulo. A tabela de livros fica recolhida na abertura. A edição fornece referência e texto de cada versículo. Estrutura editorial depende da fonte. Atribuição CC BY 3.0 Brasil preservada. |
-| Motion | O Motion Studio abre os ajustes dos originais Sonnet, Lumiere, Tempera e Still e mantém o editor de animações de slides em uma área própria. Prévia e telão usam as mesmas implementações. Outros renderizadores, presets por estilo e redesign global seguem pendentes. |
+| Motion | O Motion Studio abre os ajustes dos originais Sonnet, Lumiere, Tempera, Still, Classic e Tilt e mantém o editor de animações de slides em uma área própria. Prévia e telão usam as mesmas implementações. Outros renderizadores, presets por estilo e redesign global seguem pendentes. |
 | Editor, mídia e cultos | Fluxos preservados. Histórico completo, templates, deduplicação de mídia e refinamentos do roteiro seguem pendentes. |
 | Segurança | O novo canal de ZIP é exclusivo da janela do operador. Faltam ensaios de disco cheio, memória/GPU e sessões prolongadas. |
 | Mensagens | Boas-vindas, salvamento, adição à biblioteca e erro na abertura com detalhe técnico. Mensagens de inicialização, finalização e conclusão do instalador seguem pendentes. |
@@ -29,8 +29,8 @@ O catálogo abaixo foi conferido nos campos `mode` dos arquivos `entry.tsx` do F
 
 | Estado | IDs originais |
 | --- | --- |
-| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera`, `still`, `classic` |
-| Pendente | `cadenza`, `cappella`, `claddagh`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo`, `tilt` |
+| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera`, `still`, `classic`, `tilt` |
+| Pendente | `cadenza`, `cappella`, `claddagh`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo` |
 
 Os efeitos locais do Lyrics Studio ficam fora dessa contagem. Mesmo quando o rótulo coincide, o estilo local não corresponde ao código upstream.
 
@@ -42,6 +42,6 @@ Tempera usa o compilador e o runtime Pixi originais. O relógio de batidas upstr
 
 Still usa sua entrada, componente React e shell originais. O estilo é estático e usa três posições de letra, sem canvas ou animação temporal. A integração mantém o fundo desativado, fornece as portas vazias do player e isola as classes originais compiladas com Tailwind CSS 4.3.3 em Shadow DOM. O host preserva o nó durante os ajustes de escala da letra e da tradução e de visibilidade da tradução. O smoke verifica layout, troca manual, restauração, persistência após reiniciar e as trocas de ida e volta com os três renderizadores Pixi.
 
-Classic usa o renderizador, o shell, o fundo Latent e a composição de legendas originais. O host fornece o relógio VNCS, áudio neutro, a geometria original para player oculto e inserção das regras de transição do Framer Motion no Shadow DOM. Paper Design fornece os shaders WebGL e i18next fornece a tradução da interface auxiliar. Os controles são rotação das palavras, intensidade da flutuação e espaçamento. O smoke valida WebGL, trocas com os quatro estilos anteriores, atualização no mesmo canvas e recuperação de ajustes após reiniciar. Tilt vem a seguir.
+Classic e Tilt usam os renderizadores, o shell, o fundo Latent e a composição de legendas originais. O host fornece o relógio VNCS, áudio neutro, a geometria original para player oculto e inserção das regras de transição do Framer Motion no Shadow DOM. Paper Design fornece os shaders WebGL e i18next fornece a tradução da interface auxiliar. Classic expõe rotação das palavras, intensidade da flutuação e espaçamento. Tilt expõe probabilidade de divisão da linha, probabilidade do estilo inclinado e as quatro paletas originais. O smoke verifica alterações sem remontar o canvas, recuperação após reiniciar, quadros animados e as trocas em ambas as direções entre cada novo estilo e os anteriores.
 
 Validação desta etapa: 33 testes automatizados, build e smoke desktop com dois monitores. O smoke compara frames do runtime Tempera em execução, verifica atualização no mesmo canvas e recuperação dos ajustes após reiniciar o aplicativo. A sequência Sonnet → Tempera → Lumiere → Tempera → Sonnet verifica as quatro transições em uma sessão manual pausada. A comparação mede a mudança entre frames do VNCS. Uma comparação com uma captura separada do aplicativo Folia ainda não foi feita. Reconexão física, três monitores e medições prolongadas de GPU seguem pendentes.

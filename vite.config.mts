@@ -13,7 +13,7 @@ export default defineConfig(({ command }) => ({
       resolveId(source, importer) {
         const path = importer?.replace(/\\/g, "/");
         if (!path?.includes("/vendor/folia-source/src/components/visualizer/")) return;
-        if (source === "framer-motion" && /\/(classic\/Visualizer|VisualizerSubtitleOverlay|GlowWord)\.tsx$/.test(path)) {
+        if (source === "framer-motion" && /\/(classic\/Visualizer|tilt\/VisualizerTilt|VisualizerSubtitleOverlay|GlowWord)\.tsx$/.test(path)) {
           return fileURLToPath(new URL("./vendor/folia/host/lyricsMotion.jsx", import.meta.url)).replace(/\\/g, "/");
         }
         if (source === "../../hooks/usePlayerBottomBarBottomPx" && path.endsWith("/VisualizerSubtitleOverlay.tsx")) {

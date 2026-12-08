@@ -208,8 +208,20 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     lyrics.tune(tuning ?? undefined, "classic");
     return tuning;
   });
-  const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still", "classic"].includes(value);
+  const tiltKey = "motion.tilt.tuning";
+  const validTilt = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 3 &&
+    ["default", "swap", "accentAll", "primaryAll"].includes(value.colorScheme) &&
+    [value.splitProbability, value.tiltStyleProbability].every((number) => Number.isFinite(number) && number >= 0 && number <= 1);
+  lyricChannel("get-tilt-tuning", empty, () => readTuning(tiltKey, validTilt));
+  lyricChannel("save-tilt-tuning", (args) => args.length === 1 && (args[0] === null || validTilt(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(tiltKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined, "tilt");
+    return tuning;
+  });
+  const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still", "classic", "tilt"].includes(value);
   function visualizerTuning(id) {
+    if (id === "tilt") return readTuning(tiltKey, validTilt) ?? undefined;
     if (id === "classic") return readTuning(classicKey, validClassic) ?? undefined;
     if (id === "still") return readTuning(stillKey, validStill) ?? undefined;
     if (id === "tempera") return readTuning(temperaKey, validTempera) ?? undefined;

@@ -5,7 +5,6 @@ declare module "vncs-latent-renderer" {
     index: number;
     time: number;
     paused: boolean;
-    tuning?: import("../../shared/ipc/lyrics").ClassicTuning;
-  }>;
+  } & import("../../shared/ipc/lyrics").LatentStyle>;
   export default renderer;
 }

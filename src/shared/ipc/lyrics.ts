@@ -12,7 +12,9 @@ export type LumiereTuning = { lightIntensity: number; fogDensity: number; darkFi
 export type TemperaTuning = { cameraIntensity: number; glyphMotion: number; showCornerMarks: boolean; enableTransitions: boolean };
 export type StillTuning = { lyricsFontScale: number; subtitleFontScale: number; hideTranslationSubtitle: boolean };
 export type ClassicTuning = { enableWordRotation: boolean; breathingFloatMultiplier: number; wordSpacing: number };
-export type OriginalVisualizer = "sonnet" | "lumiere" | "tempera" | "still" | "classic";
+export type TiltTuning = { splitProbability: number; tiltStyleProbability: number; colorScheme: "default" | "swap" | "accentAll" | "primaryAll" };
+export type OriginalVisualizer = "sonnet" | "lumiere" | "tempera" | "still" | "classic" | "tilt";
+export type LatentStyle = { style: "classic"; tuning?: ClassicTuning } | { style: "tilt"; tuning?: TiltTuning };
 
 export type LyricsSession = {
   id: string; document: LyricDocument; index: number; mode: "manual"; time: number;
@@ -28,6 +30,8 @@ export type LyricsSession = {
   visualizer: "still"; settings: { fontScale: number; tuning?: StillTuning };
 } | {
   visualizer: "classic"; settings: { fontScale: number; tuning?: ClassicTuning };
+} | {
+  visualizer: "tilt"; settings: { fontScale: number; tuning?: TiltTuning };
 });
 export type LyricsSnapshot = { sequence: number; active: LyricsSession | null };
 export type LyricsOutputApi = {
@@ -45,6 +49,8 @@ export type LyricsApi = LyricsOutputApi & {
   saveStillTuning(tuning: StillTuning | null): Promise<PresentationResult<StillTuning | null>>;
   getClassicTuning(): Promise<PresentationResult<ClassicTuning | null>>;
   saveClassicTuning(tuning: ClassicTuning | null): Promise<PresentationResult<ClassicTuning | null>>;
+  getTiltTuning(): Promise<PresentationResult<TiltTuning | null>>;
+  saveTiltTuning(tuning: TiltTuning | null): Promise<PresentationResult<TiltTuning | null>>;
   switchVisualizer(visualizer: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;
   archive(bytes: Uint8Array): Promise<{ ok: true; files: { name: string; bytes: Uint8Array<ArrayBuffer> }[] } | { ok: false; message: string }>;
   start(doc: LyricDocument, index: number, visualizer?: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;

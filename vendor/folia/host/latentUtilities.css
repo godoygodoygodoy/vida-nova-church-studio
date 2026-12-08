@@ -3,6 +3,7 @@
 @source "../../folia-source/src/components/visualizer/VisualizerSubtitleOverlay.tsx";
 @source "../../folia-source/src/components/visualizer/GlowWord.tsx";
 @source "../../folia-source/src/components/visualizer/classic/Visualizer.tsx";
+@source "../../folia-source/src/components/visualizer/tilt/VisualizerTilt.tsx";
 @source "../../folia-source/src/components/visualizer/backgrounds/latent/LatentBackground.tsx";
 
 /* Paper Design's generated stylesheet targets document.head. Use the same
