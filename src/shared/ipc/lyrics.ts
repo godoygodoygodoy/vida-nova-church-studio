@@ -11,7 +11,8 @@ export type SonnetTuning = {
 export type LumiereTuning = { lightIntensity: number; fogDensity: number; darkField: number };
 export type TemperaTuning = { cameraIntensity: number; glyphMotion: number; showCornerMarks: boolean; enableTransitions: boolean };
 export type StillTuning = { lyricsFontScale: number; subtitleFontScale: number; hideTranslationSubtitle: boolean };
-export type OriginalVisualizer = "sonnet" | "lumiere" | "tempera" | "still";
+export type ClassicTuning = { enableWordRotation: boolean; breathingFloatMultiplier: number; wordSpacing: number };
+export type OriginalVisualizer = "sonnet" | "lumiere" | "tempera" | "still" | "classic";
 
 export type LyricsSession = {
   id: string; document: LyricDocument; index: number; mode: "manual"; time: number;
@@ -25,6 +26,8 @@ export type LyricsSession = {
   visualizer: "tempera"; settings: { fontScale: number; tuning?: TemperaTuning };
 } | {
   visualizer: "still"; settings: { fontScale: number; tuning?: StillTuning };
+} | {
+  visualizer: "classic"; settings: { fontScale: number; tuning?: ClassicTuning };
 });
 export type LyricsSnapshot = { sequence: number; active: LyricsSession | null };
 export type LyricsOutputApi = {
@@ -40,6 +43,8 @@ export type LyricsApi = LyricsOutputApi & {
   saveTemperaTuning(tuning: TemperaTuning | null): Promise<PresentationResult<TemperaTuning | null>>;
   getStillTuning(): Promise<PresentationResult<StillTuning | null>>;
   saveStillTuning(tuning: StillTuning | null): Promise<PresentationResult<StillTuning | null>>;
+  getClassicTuning(): Promise<PresentationResult<ClassicTuning | null>>;
+  saveClassicTuning(tuning: ClassicTuning | null): Promise<PresentationResult<ClassicTuning | null>>;
   switchVisualizer(visualizer: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;
   archive(bytes: Uint8Array): Promise<{ ok: true; files: { name: string; bytes: Uint8Array<ArrayBuffer> }[] } | { ok: false; message: string }>;
   start(doc: LyricDocument, index: number, visualizer?: OriginalVisualizer): Promise<PresentationResult<LyricsSnapshot>>;

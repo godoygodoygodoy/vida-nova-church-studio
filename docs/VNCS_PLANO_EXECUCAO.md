@@ -29,8 +29,8 @@ O catálogo abaixo foi conferido nos campos `mode` dos arquivos `entry.tsx` do F
 
 | Estado | IDs originais |
 | --- | --- |
-| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera`, `still` |
-| Pendente | `cadenza`, `cappella`, `claddagh`, `classic`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo`, `tilt` |
+| Integrado em prévia e telão | `sonnet`, `lumiere`, `tempera`, `still`, `classic` |
+| Pendente | `cadenza`, `cappella`, `claddagh`, `diorama`, `fume`, `hanabi`, `machi`, `metaphor`, `monet`, `nebbia`, `partita`, `pendolo`, `tilt` |
 
 Os efeitos locais do Lyrics Studio ficam fora dessa contagem. Mesmo quando o rótulo coincide, o estilo local não corresponde ao código upstream.
 
@@ -42,6 +42,6 @@ Tempera usa o compilador e o runtime Pixi originais. O relógio de batidas upstr
 
 Still usa sua entrada, componente React e shell originais. O estilo é estático e usa três posições de letra, sem canvas ou animação temporal. A integração mantém o fundo desativado, fornece as portas vazias do player e isola as classes originais compiladas com Tailwind CSS 4.3.3 em Shadow DOM. O host preserva o nó durante os ajustes de escala da letra e da tradução e de visibilidade da tradução. O smoke verifica layout, troca manual, restauração, persistência após reiniciar e as trocas de ida e volta com os três renderizadores Pixi.
 
-Classic e Tilt continuam pendentes. Usam o shell, o relógio e as camadas de fundo. A porta sem fundo do piloto Still rejeita o modo com backdrop. A revisão visual de Still com o aplicativo Folia executado separadamente continua pendente. A verificação atual confirma as classes compiladas e o DOM do componente original no VNCS.
+Classic usa o renderizador, o shell, o fundo Latent e a composição de legendas originais. O host fornece o relógio VNCS, áudio neutro, a geometria original para player oculto e inserção das regras de transição do Framer Motion no Shadow DOM. Paper Design fornece os shaders WebGL e i18next fornece a tradução da interface auxiliar. Os controles são rotação das palavras, intensidade da flutuação e espaçamento. O smoke valida WebGL, trocas com os quatro estilos anteriores, atualização no mesmo canvas e recuperação de ajustes após reiniciar. Tilt vem a seguir.
 
 Validação desta etapa: 33 testes automatizados, build e smoke desktop com dois monitores. O smoke compara frames do runtime Tempera em execução, verifica atualização no mesmo canvas e recuperação dos ajustes após reiniciar o aplicativo. A sequência Sonnet → Tempera → Lumiere → Tempera → Sonnet verifica as quatro transições em uma sessão manual pausada. A comparação mede a mudança entre frames do VNCS. Uma comparação com uma captura separada do aplicativo Folia ainda não foi feita. Reconexão física, três monitores e medições prolongadas de GPU seguem pendentes.

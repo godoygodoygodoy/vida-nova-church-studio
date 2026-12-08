@@ -85,6 +85,7 @@ async function launch(check) {
 
 async function main() {
   const id = randomUUID();
+  const classicTuning = { enableWordRotation: false, breathingFloatMultiplier: 0.5, wordSpacing: 1.4 };
   const stillTuning = { lyricsFontScale: 1.25, subtitleFontScale: 1.35, hideTranslationSubtitle: false };
   const temperaTuning = { cameraIntensity: 0.45, glyphMotion: 1.4, showCornerMarks: false, enableTransitions: false };
   const motion = { family: "mask", variant: 2, unit: "block", start: 0, duration: 300, speed: 1,
@@ -245,7 +246,7 @@ async function main() {
     assert.equal((await evaluate("window.studio.lyrics.saveTemperaTuning({ glyphMotion: 9 })")).code, "INVALID_ARGUMENT");
     assert.deepEqual((await evaluate(`window.studio.lyrics.saveTemperaTuning(${JSON.stringify(temperaTuning)})`)).value, temperaTuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
-    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:last-child').click()");
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(4)').click()");
     await retry(async () => assert.equal(await evaluate(`(() => {
       const shell = document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.visualizer-still');
       return !!shell && getComputedStyle(shell).display === 'flex' &&
@@ -255,6 +256,20 @@ async function main() {
     await retry(async () => assert.match(await evaluate(
       "document.querySelector('[data-folia-still]')?.shadowRoot.querySelector('.leading-tight')?.textContent"
     ), /Tua luz/));
+    await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(5)').click()");
+    const classicCanvas = "!!document.querySelector('[data-folia-classic]')?.shadowRoot.querySelector('canvas')?.getContext('webgl2')";
+    await retry(async () => assert.equal(await evaluate(classicCanvas), true));
+    await retry(async () => assert.equal(await evaluate("document.querySelector('[data-folia-classic]')?.shadowRoot.textContent.includes('Tua')"), true));
+    const classicClip = await evaluate(`(() => {
+      const host = document.querySelector('[data-folia-classic]');
+      host.scrollIntoView({ block: 'center' });
+      const { x, y, width, height } = host.getBoundingClientRect();
+      return { x: x + 50, y: y + 30, width: width - 100, height: Math.min(height - 60, 200), scale: 1 };
+    })()`);
+    const classicFrame = await evaluate.capture(classicClip);
+    await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
+    await retry(async () => assert.notEqual(await evaluate.capture(classicClip), classicFrame));
+    assert.ok((await evaluate(`window.studio.lyrics.saveClassicTuning(${JSON.stringify(classicTuning)})`)).ok);
     await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:first-child').click()");
     await retry(async () => assert.ok(await evaluate("document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0")));
     await evaluate("document.querySelector('.motion-workspaces button:last-child').click()");
@@ -294,7 +309,11 @@ async function main() {
     const liveLyrics = {
       version: 1, sourceFormat: "lrc", offsetMs: 0, duration: 10, title: "Sonnet ao vivo",
       lines: ["Primeira linha", "Linha recuperada"].map((text, i) => ({
-        id: String(i), text, translation: `Tradução ${i + 1}`, startTime: i * 5, endTime: (i + 1) * 5, words: [],
+        id: String(i), text, translation: `Tradução ${i + 1}`, startTime: i * 5, endTime: (i + 1) * 5,
+        words: text.split(" ").map((word, position) => ({
+          text: position === 0 ? `${word} ` : word,
+          startTime: i * 5 + position, endTime: i * 5 + position + 1,
+        })),
       })),
     };
     assert.equal((await evaluate("window.studio.lyrics.start({}, 0)")).code, "INVALID_ARGUMENT");
@@ -402,6 +421,31 @@ async function main() {
       assert.equal(back.value.active.paused, true);
       await retry(async () => assert.ok(await screen(`document.querySelector('[data-${style}-status=ready] canvas')?.width > 0`)));
     }
+    for (const style of ["sonnet", "lumiere", "tempera", "still"]) {
+      const previousSelector = style === "still" ? "[data-folia-still]" : `[data-${style}-status=ready] canvas`;
+      assert.ok((await evaluate(`window.studio.lyrics.switchVisualizer('${style}')`)).ok);
+      await retry(async () => assert.equal(await screen(`!!document.querySelector('${previousSelector}')`), true));
+      const next = (await evaluate("window.studio.lyrics.switchVisualizer('classic')")).value.active;
+      assert.equal(next.id, liveSonnet.value.active.id);
+      assert.equal(next.index, 0);
+      assert.equal(next.paused, true);
+      assert.deepEqual(next.settings.tuning, classicTuning);
+      await retry(async () => assert.equal(await screen(classicCanvas), true));
+      await screen("window.vncsClassicCanvas = document.querySelector('[data-folia-classic]').shadowRoot.querySelector('canvas'); true");
+      assert.ok((await evaluate("window.studio.lyrics.saveClassicTuning(null)")).ok);
+      assert.equal((await evaluate("window.studio.lyrics.getClassicTuning()")).value, null);
+      await retry(async () => assert.equal(await screen(
+        "window.vncsClassicCanvas === document.querySelector('[data-folia-classic]').shadowRoot.querySelector('canvas')"
+      ), true));
+      assert.equal((await evaluate("window.studio.lyrics.command('next')")).value.active.index, 1);
+      await retry(async () => assert.equal(await screen("document.querySelector('[data-folia-classic]').shadowRoot.textContent.includes('recuperada')"), true));
+      assert.equal((await evaluate("window.studio.lyrics.command('previous')")).value.active.index, 0);
+      assert.ok((await evaluate(`window.studio.lyrics.saveClassicTuning(${JSON.stringify(classicTuning)})`)).ok);
+      const back = (await evaluate(`window.studio.lyrics.switchVisualizer('${style}')`)).value.active;
+      assert.equal(back.index, 0);
+      assert.equal(back.paused, true);
+      await retry(async () => assert.equal(await screen(`!!document.querySelector('${previousSelector}')`), true));
+    }
     assert.equal((await evaluate("window.studio.lyrics.command('stop')")).value.active, null);
     assert.equal((await evaluate(`window.studio.projection.start(${JSON.stringify(id)}, 0)`)).ok, true);
     for (const output of [screen, stage]) {
@@ -494,6 +538,8 @@ async function main() {
     assert.equal((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify(stillTuning)})`)).ok, true);
   });
   await launch(async (evaluate) => {
+    assert.deepEqual((await evaluate("window.studio.lyrics.getClassicTuning()")).value, classicTuning);
+    assert.ok((await evaluate("window.studio.lyrics.saveClassicTuning(null)")).ok);
     assert.deepEqual((await evaluate("window.studio.lyrics.getTemperaTuning()")).value, temperaTuning);
     assert.deepEqual((await evaluate("window.studio.lyrics.getStillTuning()")).value, stillTuning);
     assert.equal((await evaluate("window.studio.lyrics.saveStillTuning(null)")).ok, true);

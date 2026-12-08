@@ -4,6 +4,7 @@ import { SonnetPreview } from "./SonnetPreview";
 import { LumierePreview } from "./LumierePreview";
 import { TemperaPreview } from "./TemperaPreview";
 import { StillPreview } from "./StillPreview";
+import { LatentPreview } from "./LatentPreview";
 import "./lyrics.css";
 
 export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
@@ -22,6 +23,9 @@ export function SonnetLiveFrame({ session }: { session: LyricsSession }) {
     tick();
     return () => cancelAnimationFrame(frame);
   }, [session]);
+  if (session.visualizer === "classic") {
+    return <LatentPreview document={session.document} index={session.index} time={time} paused={session.paused} tuning={session.settings.tuning} />;
+  }
   if (session.visualizer === "still") {
     return <StillPreview document={session.document} index={session.index} tuning={session.settings.tuning} />;
   }

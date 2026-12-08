@@ -8,12 +8,26 @@ export default defineConfig(({ command }) => ({
     react(),
     tailwindcss(),
     {
+      name: "vncs-folia-lyric-surface",
+      enforce: "pre",
+      resolveId(source, importer) {
+        const path = importer?.replace(/\\/g, "/");
+        if (!path?.includes("/vendor/folia-source/src/components/visualizer/")) return;
+        if (source === "framer-motion" && /\/(classic\/Visualizer|VisualizerSubtitleOverlay|GlowWord)\.tsx$/.test(path)) {
+          return fileURLToPath(new URL("./vendor/folia/host/lyricsMotion.jsx", import.meta.url)).replace(/\\/g, "/");
+        }
+        if (source === "../../hooks/usePlayerBottomBarBottomPx" && path.endsWith("/VisualizerSubtitleOverlay.tsx")) {
+          return fileURLToPath(new URL("./vendor/folia/host/lyricsSubtitlePosition.js", import.meta.url)).replace(/\\/g, "/");
+        }
+      },
+    },
+    {
       name: "vncs-still-shell-ports",
       enforce: "pre",
       resolveId(source, importer) {
         if (!importer?.replace(/\\/g, "/").endsWith("/vendor/folia-source/src/components/visualizer/VisualizerShell.tsx")) return;
         if (!["./VisualizerBackdrop", "../../mods/folium/registries/stageLayers", "./usePlayerChrome"].includes(source)) return;
-        return fileURLToPath(new URL("./vendor/folia/host/stillShellPorts.js", import.meta.url));
+        return fileURLToPath(new URL("./vendor/folia/host/stillShellPorts.js", import.meta.url)).replace(/\\/g, "/");
       },
     },
     {
@@ -36,7 +50,8 @@ export default defineConfig(({ command }) => ({
             content: [
               "default-src 'self'",
               `script-src 'self'${dev ? " 'unsafe-inline'" : ""}`,
-              `style-src 'self'${dev ? " 'unsafe-inline'" : ""}`,
+              // Paper Design shaders inject this exact layout stylesheet once per document.
+              `style-src 'self'${dev ? " 'unsafe-inline'" : " 'sha256-bcX2M6hOeEgeI9Ttj3KtXWZuoRsKenyQAlXswSnLakA='"}`,
               "img-src 'self' data: blob: vncs-media:",
               "media-src 'self' vncs-media:",
               `connect-src 'self' vncs-media: data: blob:${dev ? " ws://127.0.0.1:5173" : ""}`,
@@ -55,6 +70,7 @@ export default defineConfig(({ command }) => ({
     "vncs-lumiere-runtime": fileURLToPath(new URL("./vendor/folia/host/lumiereRuntime.js", import.meta.url)),
     "vncs-tempera-runtime": fileURLToPath(new URL("./vendor/folia/host/temperaRuntime.js", import.meta.url)),
     "vncs-still-renderer": fileURLToPath(new URL("./vendor/folia/host/stillRenderer.jsx", import.meta.url)),
+    "vncs-latent-renderer": fileURLToPath(new URL("./vendor/folia/host/latentRenderer.jsx", import.meta.url)),
   } },
   base: "./",
   build: { license: { fileName: "THIRD_PARTY_LICENSES.md" } },

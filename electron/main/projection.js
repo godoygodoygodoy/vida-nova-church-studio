@@ -197,8 +197,20 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     lyrics.tune(tuning ?? undefined, "still");
     return tuning;
   });
-  const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still"].includes(value);
+  const classicKey = "motion.classic.tuning";
+  const validClassic = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 3 &&
+    typeof value.enableWordRotation === "boolean" &&
+    [value.breathingFloatMultiplier, value.wordSpacing].every((number) => Number.isFinite(number) && number >= 0 && number <= 2);
+  lyricChannel("get-classic-tuning", empty, () => readTuning(classicKey, validClassic));
+  lyricChannel("save-classic-tuning", (args) => args.length === 1 && (args[0] === null || validClassic(args[0])), (tuning) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(classicKey, JSON.stringify(tuning));
+    lyrics.tune(tuning ?? undefined, "classic");
+    return tuning;
+  });
+  const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still", "classic"].includes(value);
   function visualizerTuning(id) {
+    if (id === "classic") return readTuning(classicKey, validClassic) ?? undefined;
     if (id === "still") return readTuning(stillKey, validStill) ?? undefined;
     if (id === "tempera") return readTuning(temperaKey, validTempera) ?? undefined;
     if (id === "lumiere") return readTuning(lumiereKey, validLumiere) ?? undefined;

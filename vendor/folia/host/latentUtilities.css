@@ -1,0 +1,26 @@
+@import "tailwindcss" source(none);
+@source "../../folia-source/src/components/visualizer/VisualizerShell.tsx";
+@source "../../folia-source/src/components/visualizer/VisualizerSubtitleOverlay.tsx";
+@source "../../folia-source/src/components/visualizer/GlowWord.tsx";
+@source "../../folia-source/src/components/visualizer/classic/Visualizer.tsx";
+@source "../../folia-source/src/components/visualizer/backgrounds/latent/LatentBackground.tsx";
+
+/* Paper Design's generated stylesheet targets document.head. Use the same
+   layout rules inside the isolated lyric surface. */
+@layer paper-shaders {
+  :where([data-paper-shader]) {
+    isolation: isolate;
+    position: relative;
+    & canvas {
+      contain: strict;
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      corner-shape: inherit;
+    }
+  }
+}
