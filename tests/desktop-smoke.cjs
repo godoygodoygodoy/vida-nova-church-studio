@@ -274,6 +274,7 @@ async function main() {
     await evaluate("document.querySelector('[aria-label=\"Renderizador original\"] button:nth-child(6)').click()");
     const tiltCanvas = "!!document.querySelector('[data-folia-tilt]')?.shadowRoot.querySelector('canvas')?.getContext('webgl2')";
     await retry(async () => assert.equal(await evaluate(tiltCanvas), true));
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-folia-tilt]')).fontSynthesisStyle"), "auto");
     const tiltFrame = await evaluate.capture(classicClip);
     await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
     await retry(async () => assert.notEqual(await evaluate.capture(classicClip), tiltFrame));

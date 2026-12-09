@@ -42,7 +42,7 @@ export default function LatentRenderer({ lines, index, time, paused, style, tuni
     return () => { shadow.adoptedStyleSheets = []; };
   }, []);
   return <div ref={host} data-folia-classic={style === "classic" || undefined} data-folia-tilt={style === "tilt" || undefined}
-    style={{ width: "100%", height: "100%", background: theme.backgroundColor }}>
+    style={{ width: "100%", height: "100%", background: theme.backgroundColor, fontSynthesisStyle: "auto" }}>
     {surface && createPortal(
       <I18nextProvider i18n={i18n}>
         <MotionStyleRootContext.Provider value={surface.animationRoot}>
