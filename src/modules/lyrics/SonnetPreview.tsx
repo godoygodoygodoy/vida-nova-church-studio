@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { ProjectionColorsContext, useRuntimeColors } from "./projectionColors";
+import { useContext, useEffect, useRef, useState } from "react";
 import { toFoliaLines } from "./foliaAdapter";
 import type { SonnetInstance } from "vncs-sonnet-runtime";
 import type { LyricDocument } from "./types";
@@ -12,6 +13,10 @@ export function SonnetPreview({ document, time, fontScale = 1, tuning }: {
   const latestTime = useRef(time);
   const latestTuning = useRef(tuning);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const colors = useContext(ProjectionColorsContext);
+  const latestColors = useRef(colors);
+  useEffect(() => { latestColors.current = colors; }, [colors]);
+  useRuntimeColors(runtime, status === "ready", colors);
 
   useEffect(() => {
     if (JSON.stringify(tuning) === JSON.stringify(latestTuning.current)) return;
@@ -48,7 +53,7 @@ export function SonnetPreview({ document, time, fontScale = 1, tuning }: {
         const { mountSonnet } = await import("vncs-sonnet-runtime");
         if (controller.signal.aborted) return;
         const initialTuning = latestTuning.current;
-        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal, fontScale, initialTuning);
+        instance = await mountSonnet(element, lines, document, latestTime.current, controller.signal, fontScale, initialTuning, latestColors.current);
         if (controller.signal.aborted) {
           instance.destroy();
           return;

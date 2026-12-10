@@ -10,7 +10,7 @@ const modes: { value: AppearanceMode; label: string; summary: string }[] = [
 ];
 const roles = ["Marfim · superfícies", "Areia · detalhes", "Água · destaque", "Azul profundo · ações"];
 
-function ColorEditor({ name, color, onColor }: { name: string; color: string; onColor: (color: string) => void }) {
+export function ColorEditor({ name, color, onColor }: { name: string; color: string; onColor: (color: string) => void }) {
   const id = useId();
   const [entered, setEntered] = useState(color);
   const [open, setOpen] = useState(false);

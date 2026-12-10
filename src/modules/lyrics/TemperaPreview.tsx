@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { ProjectionColorsContext, useRuntimeColors } from "./projectionColors";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { TemperaTuning } from "../../shared/ipc/lyrics";
 import type { mountTempera } from "vncs-tempera-runtime";
 import { toFoliaLines } from "./foliaAdapter";
@@ -11,6 +12,10 @@ export function TemperaPreview({ document, time, tuning }: {
   const runtime = useRef<Awaited<ReturnType<typeof mountTempera>>>(undefined);
   const latest = useRef({ time, tuning });
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const colors = useContext(ProjectionColorsContext);
+  const latestColors = useRef(colors);
+  useEffect(() => { latestColors.current = colors; }, [colors]);
+  useRuntimeColors(runtime, status === "ready", colors);
   useEffect(() => {
     const previous = latest.current;
     latest.current = { time, tuning };
@@ -36,7 +41,7 @@ export function TemperaPreview({ document, time, tuning }: {
         const { mountTempera } = await import("vncs-tempera-runtime");
         if (controller.signal.aborted) return;
         const initial = latest.current;
-        instance = await mountTempera(element, lines, document, initial.time, controller.signal, initial.tuning);
+        instance = await mountTempera(element, lines, document, initial.time, controller.signal, initial.tuning, latestColors.current);
         if (controller.signal.aborted) { instance.destroy(); return; }
         if (initial.tuning !== latest.current.tuning) instance.configure(latest.current.tuning);
         instance.render(latest.current.time);

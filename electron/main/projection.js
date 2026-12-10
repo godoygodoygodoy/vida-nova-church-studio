@@ -220,6 +220,25 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     return tuning;
   });
   const isVisualizer = (value) => ["sonnet", "lumiere", "tempera", "still", "classic", "tilt"].includes(value);
+  const paletteKey = (style) => `projection.palette.${style}`;
+  const validColors = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 4 &&
+    ["backgroundColor", "primaryColor", "secondaryColor", "accentColor"].every((key) =>
+      typeof value[key] === "string" && /^#[0-9a-f]{6}$/i.test(value[key]));
+  const validPalettes = (value) => value !== null && typeof value === "object" && Object.keys(value).length === 2 &&
+    (value.active === null || validColors(value.active)) && Array.isArray(value.saved) && value.saved.length <= 32 &&
+    [...value.saved].every((entry) => entry && typeof entry === "object" && Object.keys(entry).length === 2 &&
+      typeof entry.name === "string" && entry.name.trim() === entry.name && entry.name.length > 0 && entry.name.length <= 48 &&
+      validColors(entry.colors)) && new Set(value.saved.map((entry) => entry.name)).size === value.saved.length;
+  function readPalette(style) {
+    return readTuning(paletteKey(style), validPalettes) ?? { active: null, saved: [] };
+  }
+  lyricChannel("get-projection-palette", (args) => args.length === 1 && isVisualizer(args[0]), readPalette);
+  lyricChannel("save-projection-palette", (args) => args.length === 2 && isVisualizer(args[0]) && validPalettes(args[1]), (style, settings) => {
+    getDatabase().prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(paletteKey(style), JSON.stringify(settings));
+    lyrics.recolor(style, settings.active ?? undefined);
+    return settings;
+  });
   function visualizerTuning(id) {
     if (id === "tilt") return readTuning(tiltKey, validTilt) ?? undefined;
     if (id === "classic") return readTuning(classicKey, validClassic) ?? undefined;
@@ -229,12 +248,12 @@ function registerProjection({ ipcMain, screen, BrowserWindow, operatorURL, getOp
     return readTuning() ?? undefined;
   }
   lyricChannel("visualizer", (args) => args.length === 1 && isVisualizer(args[0]), (id) =>
-    lyrics.switchVisualizer(id, visualizerTuning(id)));
+    lyrics.switchVisualizer(id, visualizerTuning(id), readPalette(id).active ?? undefined));
   lyricChannel("start", ([document, index, visualizer = "sonnet", ...extra]) =>
     !extra.length && isVisualizer(visualizer) && validIndex(index) && validLyrics(document) && index < document.lines.length,
   (document, index, visualizer = "sonnet") => {
     live.command("stop");
-    const snapshot = lyrics.start(document, index, visualizerTuning(visualizer), visualizer);
+    const snapshot = lyrics.start(document, index, visualizerTuning(visualizer), visualizer, readPalette(visualizer).active ?? undefined);
     requested.add("screen");
     show("screen", profile().screen === null);
     if (profile().stage !== null) {

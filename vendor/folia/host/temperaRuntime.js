@@ -4,15 +4,11 @@ import { DEFAULT_TEMPERA_TUNING } from "../../folia-source/src/types";
 import { TemperaPixiRuntime } from "../../folia-source/src/components/visualizer/tempera/createTemperaPixiRuntime";
 import { compileTemperaProgram } from "../../folia-source/src/components/visualizer/tempera/temperaProgram";
 
-export async function mountTempera(host, lines, metadata, initialTime, signal, tuning) {
+export async function mountTempera(host, lines, metadata, initialTime, signal, tuning, colors) {
   const settings = { ...DEFAULT_TEMPERA_TUNING, ...tuning };
   const seed = JSON.stringify([metadata.title, metadata.artist, lines[0]?.fullText]);
   const currentTime = motionValue(initialTime);
-  const runtime = await TemperaPixiRuntime.create({
-    host,
-    songSeed: seed,
-    program: compileTemperaProgram(lines, seed, { wholeLineLyrics: settings.wholeLineLyrics }),
-    theme: {
+  const defaultTheme = {
       name: "VNCS",
       backgroundColor: "#100819",
       primaryColor: "#ffffff",
@@ -20,7 +16,14 @@ export async function mountTempera(host, lines, metadata, initialTime, signal, t
       secondaryColor: "#dfc5ff",
       fontStyle: "sans",
       animationIntensity: "normal",
-    },
+    };
+  const theme = { ...defaultTheme, ...colors };
+  const program = compileTemperaProgram(lines, seed, { wholeLineLyrics: settings.wholeLineLyrics });
+  const runtime = await TemperaPixiRuntime.create({
+    host,
+    songSeed: seed,
+    program,
+    theme,
     tuning: settings,
     currentTime,
     lyricsFontScale: 1,
@@ -33,6 +36,11 @@ export async function mountTempera(host, lines, metadata, initialTime, signal, t
     signal,
   });
   return {
+    initialColors: colors,
+    async setColors(next, signal) {
+      await runtime.swapSong({ seed, program, theme: { ...defaultTheme, ...next }, coverColors: [] }, signal);
+      if (!signal.aborted) runtime.renderOnce();
+    },
     render(time) {
       currentTime.set(time);
       runtime.renderOnce();

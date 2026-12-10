@@ -33,6 +33,8 @@ const lyricsOutput = {
 const studio = {
   lyrics: {
     ...lyricsOutput,
+    getProjectionPalette: (style) => ipcRenderer.invoke("lyrics:get-projection-palette", style),
+    saveProjectionPalette: (style, settings) => ipcRenderer.invoke("lyrics:save-projection-palette", style, settings),
     getSonnetTuning: () => ipcRenderer.invoke("lyrics:get-sonnet-tuning"),
     saveSonnetTuning: (tuning) => ipcRenderer.invoke("lyrics:save-sonnet-tuning", tuning),
     getLumiereTuning: () => ipcRenderer.invoke("lyrics:get-lumiere-tuning"),

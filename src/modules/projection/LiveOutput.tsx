@@ -3,6 +3,7 @@ import type { OutputApi, OutputRole, ProjectionState } from "../../shared/ipc/pr
 import { SlidePreview } from "../presentations/SlidePreview";
 import { motionEnd } from "../motion/engine";
 import { SonnetLiveFrame } from "../lyrics/SonnetLiveFrame";
+import { ProjectionColorsContext } from "../lyrics/projectionColors";
 import { useLyricsSession } from "../lyrics/useLyricsSession";
 import "../presentations/presentations.css";
 import "./projection.css";
@@ -51,7 +52,9 @@ export function LiveOutput({ role }: { role: OutputRole }) {
     </main>;
     return <main className="live-screen" data-lyrics-line={lyrics.index}>
       <div className="live-frame"><div className="live-current" style={{ visibility: current.text.trim() ? "visible" : "hidden" }}>
-        <SonnetLiveFrame key={lyrics.id} session={lyrics} />
+        <ProjectionColorsContext.Provider value={lyrics.colors}>
+          <SonnetLiveFrame key={lyrics.id} session={lyrics} />
+        </ProjectionColorsContext.Provider>
       </div></div>
     </main>;
   }

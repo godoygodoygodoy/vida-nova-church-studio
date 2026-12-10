@@ -23,6 +23,8 @@ A interface usa marfim, areia, azul água e azul profundo. A tela inicial combin
 
 Os componentes próprios incluem selecionadores com navegação por teclado, confirmação modal, tooltips, controles de cor, interruptores e sliders. As transições de interface respeitam movimento reduzido. Títulos, superfícies e animações de interface são aplicados no contêiner do operador. As saídas de projeção mantêm seus estilos, runtimes e shaders.
 
+**Motion Studio → Cores da projeção** oferece paletas predefinidas e combinações nomeadas por estilo. Os editores HEX/HSL atualizam a prévia. Aplicar persiste a paleta de projeção para o estilo selecionado e atualiza a sessão ativa desse estilo. Restaurar o padrão remove a personalização ativa e mantém as combinações nomeadas. Sonnet, Lumiere, Tempera, Classic e Tilt recebem as quatro cores do tema original. Still mantém o fundo e recebe apenas a cor da letra e da tradução. Os runtimes Pixi recebem a troca de tema no mesmo canvas e com a mesma identidade da música. As preferências da interface do operador usam outro registro.
+
 Os termos públicos do Vagalume restringem cópia e transferência de conteúdo. O provedor depende de credencial e autorização para os usos previstos. [API Music](https://www.vagalume.com.br/api-music/) · [Termos](https://www.vagalume.com.br/terms/)
 
 ## Validação

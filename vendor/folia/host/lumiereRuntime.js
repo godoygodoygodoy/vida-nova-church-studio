@@ -5,16 +5,11 @@ import { LumierePixiRuntime } from "../../folia-source/src/components/visualizer
 import { compileLumiereProgram } from "../../folia-source/src/components/visualizer/lumiere/lumiereProgram";
 import { resolveLumiereCompileOptions } from "../../folia-source/src/components/visualizer/lumiere/lumiereRuntimeTuning";
 
-export async function mountLumiere(host, lines, metadata, initialTime, signal, tuning) {
+export async function mountLumiere(host, lines, metadata, initialTime, signal, tuning, colors) {
   const settings = { ...DEFAULT_LUMIERE_TUNING, ...tuning };
   const seed = JSON.stringify([metadata.title, metadata.artist, lines[0]?.fullText]);
   const currentTime = motionValue(initialTime);
-  const runtime = await LumierePixiRuntime.create({
-    host,
-    song: {
-      seed,
-      program: compileLumiereProgram(lines, seed, {}, resolveLumiereCompileOptions(settings)),
-      theme: {
+  const defaultTheme = {
         name: "VNCS",
         backgroundColor: "#100819",
         primaryColor: "#ffffff",
@@ -22,7 +17,15 @@ export async function mountLumiere(host, lines, metadata, initialTime, signal, t
         secondaryColor: "#dfc5ff",
         fontStyle: "sans",
         animationIntensity: "normal",
-      },
+      };
+  const theme = { ...defaultTheme, ...colors };
+  const program = compileLumiereProgram(lines, seed, {}, resolveLumiereCompileOptions(settings));
+  const runtime = await LumierePixiRuntime.create({
+    host,
+    song: {
+      seed,
+      program,
+      theme,
     },
     metadata,
     tuning: settings,
@@ -37,6 +40,11 @@ export async function mountLumiere(host, lines, metadata, initialTime, signal, t
     signal,
   });
   return {
+    initialColors: colors,
+    async setColors(next, signal) {
+      await runtime.swapSong({ seed, program, theme: { ...defaultTheme, ...next } }, signal);
+      if (!signal.aborted) runtime.renderOnce();
+    },
     render(time) {
       currentTime.set(time);
       runtime.renderOnce();

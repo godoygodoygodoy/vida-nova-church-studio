@@ -7,5 +7,6 @@ declare module "vncs-tempera-runtime" {
     initialTime: number,
     signal: AbortSignal,
     tuning?: Tuning,
-  ): Promise<{ render(time: number): void; configure(tuning?: Tuning): void; destroy(): void }>;
+    colors?: import("../../shared/ipc/lyrics").ProjectionColors,
+  ): Promise<{ initialColors?: import("../../shared/ipc/lyrics").ProjectionColors; render(time: number): void; configure(tuning?: Tuning): void; setColors(colors: import("../../shared/ipc/lyrics").ProjectionColors | undefined, signal: AbortSignal): Promise<void>; destroy(): void }>;
 }

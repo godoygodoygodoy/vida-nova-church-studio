@@ -60,14 +60,17 @@ function createLyricsSession(broadcast, now = Date.now) {
     tune(tuning, visualizer = "sonnet") {
       if (active?.visualizer === visualizer) publish({ ...active, settings: { ...active.settings, tuning } });
     },
-    switchVisualizer(visualizer, tuning) {
-      if (!active || active.visualizer === visualizer) return state();
-      return publish({ ...active, visualizer, settings: { ...active.settings, tuning } });
+    recolor(visualizer, colors) {
+      if (active?.visualizer === visualizer) publish({ ...active, colors });
     },
-    start(document, index, tuning, visualizer = "sonnet") {
+    switchVisualizer(visualizer, tuning, colors) {
+      if (!active || active.visualizer === visualizer) return state();
+      return publish({ ...active, visualizer, colors, settings: { ...active.settings, tuning } });
+    },
+    start(document, index, tuning, visualizer = "sonnet", colors) {
       return publish({ id: randomUUID(), document, index, mode: "manual", time: document.lines[index].startTime,
         changedAt: now(), paused: false, black: false, visualizer, settings: { fontScale: 1, tuning },
-        theme: "vncs", metadata: { title: document.title, artist: document.artist } });
+        theme: "vncs", colors, metadata: { title: document.title, artist: document.artist } });
     },
   };
 }

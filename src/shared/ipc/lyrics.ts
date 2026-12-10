@@ -14,12 +14,16 @@ export type StillTuning = { lyricsFontScale: number; subtitleFontScale: number; 
 export type ClassicTuning = { enableWordRotation: boolean; breathingFloatMultiplier: number; wordSpacing: number };
 export type TiltTuning = { splitProbability: number; tiltStyleProbability: number; colorScheme: "default" | "swap" | "accentAll" | "primaryAll" };
 export type OriginalVisualizer = "sonnet" | "lumiere" | "tempera" | "still" | "classic" | "tilt";
+export type ProjectionColors = { backgroundColor: string; primaryColor: string; secondaryColor: string; accentColor: string };
+export type ProjectionPalette = { name: string; colors: ProjectionColors };
+export type ProjectionPaletteSettings = { active: ProjectionColors | null; saved: ProjectionPalette[] };
 export type LatentStyle = { style: "classic"; tuning?: ClassicTuning } | { style: "tilt"; tuning?: TiltTuning };
 
 export type LyricsSession = {
   id: string; document: LyricDocument; index: number; mode: "manual"; time: number;
   changedAt: number; paused: boolean; black: boolean;
   theme: "vncs"; metadata: { title?: string; artist?: string };
+  colors?: ProjectionColors;
 } & ({
   visualizer: "sonnet"; settings: { fontScale: number; tuning?: SonnetTuning };
 } | {
@@ -39,6 +43,8 @@ export type LyricsOutputApi = {
   subscribe(listener: (state: LyricsSnapshot) => void): () => void;
 };
 export type LyricsApi = LyricsOutputApi & {
+  getProjectionPalette(style: OriginalVisualizer): Promise<PresentationResult<ProjectionPaletteSettings>>;
+  saveProjectionPalette(style: OriginalVisualizer, settings: ProjectionPaletteSettings): Promise<PresentationResult<ProjectionPaletteSettings>>;
   getSonnetTuning(): Promise<PresentationResult<SonnetTuning | null>>;
   saveSonnetTuning(tuning: SonnetTuning | null): Promise<PresentationResult<SonnetTuning | null>>;
   getLumiereTuning(): Promise<PresentationResult<LumiereTuning | null>>;

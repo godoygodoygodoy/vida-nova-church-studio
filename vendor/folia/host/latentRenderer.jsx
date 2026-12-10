@@ -11,7 +11,7 @@ import { HostBackgroundContext } from "./stillShellPorts";
 import { MotionStyleRootContext, motionStyleRoot } from "./lyricsMotion";
 import utilities from "./latentUtilities.css?inline";
 
-const theme = {
+const defaultTheme = {
   name: "VNCS", backgroundColor: "#100819", primaryColor: "#ffffff",
   accentColor: "#a300e6", secondaryColor: "#dfc5ff", fontStyle: "sans", animationIntensity: "normal",
 };
@@ -21,7 +21,8 @@ void i18n.init({
   resources: { "pt-BR": { translation: { "ui.waitingForMusic": "Aguardando letras" } } },
 });
 
-export default function LatentRenderer({ lines, index, time, paused, style, tuning }) {
+export default function LatentRenderer({ lines, index, time, paused, style, tuning, colors }) {
+  const theme = useMemo(() => ({ ...defaultTheme, ...colors }), [colors]);
   const host = useRef(null);
   const [surface, setSurface] = useState(null);
   const signals = useMemo(() => ({

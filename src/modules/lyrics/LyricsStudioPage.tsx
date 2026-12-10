@@ -1,6 +1,6 @@
 import { StudioSelect } from "../../components/OptionPicker";
 import { Hint } from "../../components/Hint";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
 import { LyricsLiveControls } from "./LyricsLiveControls";
 import { SonnetControls } from "../motion/SonnetControls";
@@ -13,6 +13,9 @@ import { StillControls } from "../motion/StillControls";
 import { ClassicControls } from "../motion/ClassicControls";
 import { TiltControls } from "../motion/TiltControls";
 import { LatentPreview } from "./LatentPreview";
+import { ProjectionPaletteControls } from "../motion/ProjectionPaletteControls";
+import { ProjectionColorsContext } from "./projectionColors";
+import type { ProjectionColors } from "../../shared/ipc/lyrics";
 import type { ClassicTuning, LumiereTuning, OriginalVisualizer, SonnetTuning, StillTuning, TemperaTuning, TiltTuning } from "../../shared/ipc/lyrics";
 import { parseLrc } from "./parser";
 import { importLyricFile, lyricExtensions } from "./import-lyrics";
@@ -31,6 +34,9 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
   const [mode, setMode] = useState<LyricVisualizerMode | "sonnet">(motion ? "sonnet" : "luminous");
   const [tuning, setTuning] = useState<SonnetTuning>();
   const [visualizer, setVisualizer] = useState<OriginalVisualizer>("sonnet");
+  const [projectionColors, setProjectionColors] = useState<Partial<Record<OriginalVisualizer, ProjectionColors>>>({});
+  const previewColors = useCallback((style: OriginalVisualizer, colors?: ProjectionColors) =>
+    setProjectionColors((current) => ({ ...current, [style]: colors })), []);
   const [lumiereTuning, setLumiereTuning] = useState<LumiereTuning>();
   const [temperaTuning, setTemperaTuning] = useState<TemperaTuning>();
   const [stillTuning, setStillTuning] = useState<StillTuning>();
@@ -56,6 +62,14 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
     }).catch(console.error);
     return () => { active = false; };
   }, [mode, motion]);
+  useEffect(() => {
+    if (motion || mode !== "sonnet") return;
+    let active = true;
+    void window.studio?.lyrics.getProjectionPalette("sonnet").then((result) => {
+      if (active && result.ok) previewColors("sonnet", result.value.active ?? undefined);
+    }).catch(console.error);
+    return () => { active = false; };
+  }, [mode, motion, previewColors]);
   const settings = useMemo(() => ({ ...defaultLyricVisualizerSettings, mode: mode === "sonnet" ? defaultLyricVisualizerSettings.mode : mode }), [mode]);
   const currentLineIndex = document.lines.reduce((active, line, index) => line.startTime <= time ? index : active, -1);
 
@@ -182,9 +196,11 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
       {visualizer === "still" && <StillControls onChange={setStillTuning} hasTranslation={document.lines.some((line) => !!line.translation)} />}
       {visualizer === "classic" && <ClassicControls onChange={setClassicTuning} />}
       {visualizer === "tilt" && <TiltControls onChange={setTiltTuning} />}
+      <ProjectionPaletteControls key={visualizer} style={visualizer} onPreview={previewColors} />
     </>}
     {motion && visualizer !== "still" && playbackMode === "manual" && <button onClick={replayCue}>Reproduzir trecho na prévia</button>}
     <div className="lyrics-preview-frame">
+      <ProjectionColorsContext.Provider value={projectionColors[visualizer]}>
       {motion && visualizer === "tilt" ? <LatentPreview style="tilt" document={document} index={currentLineIndex} time={time} paused={false} tuning={tiltTuning} />
         : motion && visualizer === "classic" ? <LatentPreview style="classic" document={document} index={currentLineIndex} time={time} paused={false} tuning={classicTuning} />
         : motion && visualizer === "still" ? <StillPreview document={document} index={currentLineIndex} tuning={stillTuning} />
@@ -192,6 +208,7 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
         : motion && visualizer === "lumiere" ? <LumierePreview document={document} time={time} tuning={lumiereTuning} />
         : mode === "sonnet" ? <SonnetPreview document={document} time={time} tuning={tuning} /> : <LyricsVisualizer document={document} time={time} settings={settings}
         currentLineIndex={playbackMode === "manual" && currentLineIndex >= 0 ? currentLineIndex : undefined} />}
+      </ProjectionColorsContext.Provider>
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
     {playbackMode === "manual" && <div className="studio-actions lyrics-manual-transport"><button disabled={currentLineIndex <= 0} onClick={() => stepLine(-1)}>Verso anterior</button><span>{Math.max(0, currentLineIndex + 1)} / {document.lines.length}</span><button disabled={currentLineIndex >= document.lines.length - 1} onClick={() => stepLine(1)}>Próximo verso</button></div>}
