@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { OptionPicker } from "../../components/OptionPicker";
 import type { BibleBook, BibleVerse } from "../../shared/ipc/bible";
 import { newSlide } from "../presentations/PresentationEditor";
 const key=(v:BibleVerse)=>`${v.book} ${v.chapter}:${v.number}`;
@@ -23,7 +24,9 @@ return <section className="studio-page bible-page">
 <div className="bible-chapter-heading"><div><strong>{active?.name??"Livro"} {chapter}</strong><span>{active?.chapters.length??0} capítulos</span></div><button onClick={()=>setShowChapters(v=>!v)}>{showChapters?"Ocultar capítulos":"Ver capítulos"}</button></div>
 {showChapters&&<div className="bible-chapter-grid">{active?.chapters.map(n=><button key={n} className={chapter===n?"selected":""} onClick={()=>{setChapter(n);setSearch("");}}>{n}</button>)}</div>}</details>
 <div className="presentation-editor bible-reading-panel"><form className="studio-actions" onSubmit={e=>{e.preventDefault();setSearch(query.trim());}}><label>Pesquisar palavra, expressão ou referência <input value={query} maxLength={120} placeholder="João 3:16" onChange={e=>setQuery(e.target.value)}/></label><button type="submit">Pesquisar</button>{search&&<button type="button" onClick={()=>{setQuery("");setSearch("");}}>Voltar ao capítulo</button>}</form>
-<div className="studio-fields"><label>Versículos por slide <select value={group} onChange={e=>setGroup(Number(e.target.value))}>{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={showRef} onChange={e=>setShowRef(e.target.checked)}/> Incluir referências</label></div>
+<div className="studio-fields"><OptionPicker label="Versículos por slide" value={String(group)}
+  options={[1, 2, 3, 4].map((count) => ({ value: String(count), label: String(count) }))}
+  onChange={(value) => setGroup(Number(value))} /><label><input type="checkbox" checked={showRef} onChange={e=>setShowRef(e.target.checked)}/> Incluir referências</label></div>
 <div className="studio-actions"><button disabled={!verses.length} onClick={()=>setChosen(verses.map(key))}>Selecionar todos</button><button disabled={!selected.length} onClick={()=>void studio?.storage.copyReference(selected.map(ref).join("; ")).then(r=>setStatus(r.ok?"Referências copiadas.":"Falha ao copiar referências."))}>Copiar referências</button><button disabled={!selected.length} onClick={()=>void publish(false)}>Gerar slides editáveis</button><button disabled={!selected.length} onClick={()=>void publish(true)}>Projetar seleção</button></div>
 <article className="bible-reading" aria-label={search ? "Resultados da pesquisa" : `${active?.name ?? "Bíblia"} ${chapter}`}>
   <h2>{search ? "Resultados da pesquisa" : `${active?.name ?? "Bíblia"} ${chapter}`}</h2>

@@ -73,4 +73,42 @@ function registerPreferencesHandlers(ipcMain, isOperator, getDatabase) {
   });
 }
 
-module.exports = { registerPreferencesHandlers };
+/** @param {unknown} value @returns {value is import("../../src/shared/ipc/preferences").Appearance} */
+function validAppearance(value) {
+  return !!value && typeof value === "object" && Object.keys(value).length === 2 &&
+    "mode" in value && typeof value.mode === "string" && ["system", "light", "dark"].includes(value.mode) &&
+    "palette" in value && Array.isArray(value.palette) &&
+    value.palette.length === 4 && Array.from(value.palette).every((color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color));
+}
+
+/**
+ * @param {import("electron").IpcMain} ipcMain
+ * @param {(event: import("electron").IpcMainInvokeEvent) => boolean} isOperator
+ * @param {() => DatabaseSync} getDatabase
+ */
+function registerAppearanceHandlers(ipcMain, isOperator, getDatabase) {
+  const storageKey = "operator.appearance";
+  for (const action of ["get", "save"]) {
+    ipcMain.handle(`preferences:appearance:${action}`, (event, ...args) => {
+      if (!isOperator(event)) return { ok: false, code: "FORBIDDEN" };
+      if (action === "get" ? args.length !== 0 : args.length !== 1 || !validAppearance(args[0])) {
+        return { ok: false, code: "INVALID_ARGUMENT" };
+      }
+      try {
+        const db = getDatabase();
+        if (action === "save") {
+          db.prepare("INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+            .run(storageKey, JSON.stringify(args[0]));
+          return { ok: true, value: args[0] };
+        }
+        const row = db.prepare("SELECT value FROM preferences WHERE key = ?").get(storageKey);
+        const value = row ? JSON.parse(String(row.value)) : null;
+        return { ok: true, value: validAppearance(value) ? value : null };
+      } catch {
+        return { ok: false, code: "STORAGE_UNAVAILABLE" };
+      }
+    });
+  }
+}
+
+module.exports = { registerPreferencesHandlers, registerAppearanceHandlers };

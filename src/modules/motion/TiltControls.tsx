@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OptionPicker } from "../../components/OptionPicker";
 import type { TiltTuning } from "../../shared/ipc/lyrics";
 
 const defaults: TiltTuning = {
@@ -54,12 +55,9 @@ export function TiltControls({ onChange }: { onChange: (tuning?: TiltTuning) => 
       <input type="range" min={0} max={1} step={0.05} value={draft[property]}
         onChange={(event) => edit({ ...draft, [property]: Number(event.target.value) })} />
     </label>)}
-    <label className="sonnet-tuning-toggle">Paleta
-      <select value={draft.colorScheme} onChange={(event) =>
-        edit({ ...draft, colorScheme: event.target.value as TiltTuning["colorScheme"] })}>
-        {Object.entries(palettes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select>
-    </label>
+    <OptionPicker label="Paleta da projeção" value={draft.colorScheme}
+      options={Object.entries(palettes).map(([value, label]) => ({ value, label }))}
+      onChange={(value) => edit({ ...draft, colorScheme: value as TiltTuning["colorScheme"] })} />
     <div className="studio-actions">
       <button className="studio-action-primary" onClick={() => void save(draft)}>Aplicar e salvar</button>
       <button onClick={() => void save(null)}>Restaurar padrão</button>

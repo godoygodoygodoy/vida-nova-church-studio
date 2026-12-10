@@ -4,7 +4,7 @@ Base da auditoria: 40de53f, branch main. O Git remoto confirmou os quatro PRs co
 
 | Área | Estado e trabalho restante |
 | --- | --- |
-| Interface | Estilo comum para campos, foco e ações. Design system completo, diálogos próprios e animações seguem pendentes. |
+| Interface | Nova identidade do operador, temas persistidos, paletas editáveis e componentes compartilhados. A validação visual detalhada em diferentes escalas e com leitores de tela segue pendente. |
 | Operação | Entrada **Apresentar ao vivo** no Início e em Apresentações. Faltam indicadores detalhados de conexão e ensaio físico com três monitores. |
 | Letras | Prévia, TXT e Markdown como texto, SRT/VTT, LRC, TTML/XML compatível e UTF-16 com BOM. ZIP em memória no processo principal, com seleção e limites. Seleções múltiplas são concatenadas na ordem do arquivo. |
 | Músicas | Biblioteca local, pesquisa, editor e uso em áreas separadas. MusicBrainz fornece metadados. Google abre a pesquisa externa. Categorias adicionais e integração autorizada de letras seguem pendentes. |
@@ -14,6 +14,14 @@ Base da auditoria: 40de53f, branch main. O Git remoto confirmou os quatro PRs co
 | Segurança | O novo canal de ZIP é exclusivo da janela do operador. Faltam ensaios de disco cheio, memória/GPU e sessões prolongadas. |
 | Mensagens | Boas-vindas, salvamento, adição à biblioteca e erro na abertura com detalhe técnico. Mensagens de inicialização, finalização e conclusão do instalador seguem pendentes. |
 | Distribuição | Instalação limpa, atualização e desinstalação com preservação dos dados ainda exigem validação. |
+
+## Identidade visual do operador
+
+A interface usa marfim, areia, azul água e azul profundo. A tela inicial combina títulos editoriais, a águia existente e atalhos organizados em faixa. Apresentações, cultos, músicas, mídia, Bíblia, Motion Studio, Lyrics Studio, operação ao vivo e Configurações usam os mesmos tokens de superfície, ação e contraste.
+
+**Configurações → Aparência** oferece Sistema, Claro e Escuro. Sistema acompanha mudanças de `prefers-color-scheme`. Quatro paletas de referência e os editores HEX/HSL fornecem prévia imediata. Salvar grava os valores da paleta e o modo no SQLite. O contraste é calculado para os papéis de texto, ação e controles. O operador pode restaurar qualquer paleta predefinida ou descartar uma edição.
+
+Os componentes próprios incluem selecionadores com navegação por teclado, confirmação modal, tooltips, controles de cor, interruptores e sliders. As transições de interface respeitam movimento reduzido. Títulos, superfícies e animações de interface são aplicados no contêiner do operador. As saídas de projeção mantêm seus estilos, runtimes e shaders.
 
 Os termos públicos do Vagalume restringem cópia e transferência de conteúdo. O provedor depende de credencial e autorização para os usos previstos. [API Music](https://www.vagalume.com.br/api-music/) · [Termos](https://www.vagalume.com.br/terms/)
 

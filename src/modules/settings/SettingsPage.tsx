@@ -2,18 +2,22 @@ import type { useDashboardPreferences } from "./useDashboardPreferences";
 import { MonitorSettings } from "../projection/MonitorSettings";
 import { StorageSettings } from "./StorageSettings";
 import "./settings.css";
+import { AppearanceSettings } from "./AppearanceSettings";
+import type { useAppearance } from "./useAppearance";
 
 type SettingsPageProps = {
   preferences: ReturnType<typeof useDashboardPreferences>;
+  appearance: ReturnType<typeof useAppearance>;
   onBack: () => void;
 };
 
-export function SettingsPage({ preferences, onBack }: SettingsPageProps) {
+export function SettingsPage({ preferences, appearance, onBack }: SettingsPageProps) {
   return (
     <section className="module-placeholder settings-page">
       <div className="placeholder-icon" aria-hidden="true">⚙</div>
       <span className="section-overline">MÓDULO DO STUDIO</span>
       <h1>Configurações</h1>
+      <AppearanceSettings appearance={appearance} />
       <div className="settings-card">
         <h2>Início</h2>
         <label>

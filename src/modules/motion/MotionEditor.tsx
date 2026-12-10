@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../components/OptionPicker";
 import { useEffect, useState } from "react";
 import type { MotionFamily, MotionPreset, MotionSpec, VisualLayer } from "../../shared/ipc/motion";
 import type { Slide } from "../../shared/ipc/presentations";
@@ -103,9 +104,9 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
       {layer && <button onClick={() => { change({ ...slide, layers: slide.layers?.filter((item) => item.id !== layer.id) }); setTarget("text"); }}>Remover camada</button>}
     </div>
     {layer && <div className="studio-fields">
-      <label>Elemento <select value={layer.kind ?? "text"} onChange={(event) => layerPatch({ kind: event.target.value as VisualLayer["kind"] })}>
+      <StudioSelect label="Elemento" value={layer.kind ?? "text"} onChange={(value) => layerPatch({ kind: value as VisualLayer["kind"] })}>
         <option value="text">Texto</option><option value="circle">Círculo</option><option value="rectangle">Retângulo</option>
-      </select></label>
+      </StudioSelect>
       {(!layer.kind || layer.kind === "text") && <label>Conteúdo <input value={layer.text} maxLength={1000}
         onChange={(event) => layerPatch({ text: event.target.value })} /></label>}
       <label>Cor <input type="color" value={layer.color} onChange={(event) => layerPatch({ color: event.target.value })} /></label>
@@ -114,22 +115,22 @@ export function MotionEditor({ slide, change }: { slide: Slide; change: (slide: 
           if (event.target.validity.valid && event.target.value) layerPatch({ [key]: Number(event.target.value) });
         }} /></label>)}
     </div>}
-    <label>Família de animação <select value={spec?.family ?? ""} onChange={(event) =>
-      apply(event.target.value ? newMotion(event.target.value as MotionFamily) : undefined)}>
+    <StudioSelect label="Família de animação" value={spec?.family ?? ""} onChange={(value) =>
+      apply(value ? newMotion(value as MotionFamily) : undefined)}>
       <option value="">Sem animação</option>{families.map((item) => <option key={item} value={item}>{motionNames[item]}</option>)}
-    </select></label>
+    </StudioSelect>
     {spec && <>
       <div className="studio-fields">
-        <label>Variante <select value={spec.variant} onChange={(event) => apply({ ...spec, variant: Number(event.target.value) })}>
+        <StudioSelect label="Variante" value={spec.variant} onChange={(value) => apply({ ...spec, variant: Number(value) })}>
           {variants[spec.family].map((item, index) => <option key={item} value={index}>{item}</option>)}
-        </select></label>
-        {target !== "background" && <label>Unidade <select value={spec.unit} onChange={(event) =>
-          apply({ ...spec, unit: event.target.value as MotionSpec["unit"] })}>
+        </StudioSelect>
+        {target !== "background" && <StudioSelect label="Unidade" value={spec.unit} onChange={(value) =>
+          apply({ ...spec, unit: value as MotionSpec["unit"] })}>
           <option value="block">Bloco</option><option value="line">Linha</option><option value="word">Palavra</option>
-        </select></label>}
-        <label>Easing <select value={spec.easing} onChange={(event) => apply({ ...spec, easing: event.target.value as MotionSpec["easing"] })}>
+        </StudioSelect>}
+        <StudioSelect label="Easing" value={spec.easing} onChange={(value) => apply({ ...spec, easing: value as MotionSpec["easing"] })}>
           <option value="linear">Linear</option><option value="in">Acelerar</option><option value="out">Desacelerar</option><option value="in-out">Suave (quadrática)</option><option value="smooth">Suave natural</option><option value="expo">Exponencial</option>
-        </select></label>
+        </StudioSelect>
         {([
           ["start", "Início (ms)", 0, 60000, 1], ["duration", "Duração (ms)", 100, 60000, 1],
           ["speed", "Velocidade", .1, 5, .1], ["stagger", "Atraso entre unidades", 0, 2000, 1],

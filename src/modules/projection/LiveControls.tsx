@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../components/OptionPicker";
 import { useEffect, useState } from "react";
 import type { LiveCommand, ProjectionState } from "../../shared/ipc/projection";
 import type { PresentationResult } from "../../shared/ipc/presentations";
@@ -56,9 +57,9 @@ export function LiveControls() {
         <button onClick={() => void run(api?.show("screen"))}>Abrir telão</button>
         <button onClick={() => void run(api?.show("stage"))}>Abrir retorno</button>
       </div>
-      <label>Ir para slide <select value={state.index} onChange={(event) => void run(api?.jump(Number(event.target.value)))}>
+      <StudioSelect label="Ir para slide" value={state.index} onChange={(value) => void run(api?.jump(Number(value)))}>
         {Array.from({ length: state.count }, (_, position) => <option key={position} value={position}>{position + 1}</option>)}
-      </select></label>
+      </StudioSelect>
       {!!state.sections.length && <div className="studio-actions">
         {state.sections.map((section) => <button key={section.index}
           onClick={() => void run(api?.jump(section.index))}>{section.name}</button>)}

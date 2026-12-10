@@ -54,6 +54,9 @@ async function connect(hash) {
     return response.result.value;
   }
   evaluate.capture = async (clip) => (await request("Page.captureScreenshot", { format: "png", clip })).data;
+  evaluate.colorScheme = (value) => request("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value }],
+  });
   return { evaluate, close: () => socket.close() };
 }
 
@@ -85,6 +88,7 @@ async function launch(check) {
 
 async function main() {
   const id = randomUUID();
+  const appearance = { mode: "dark", palette: ["#FEF1D7", "#DCB794", "#24809D", "#202F44"] };
   const classicTuning = { enableWordRotation: false, breathingFloatMultiplier: 0.5, wordSpacing: 1.4 };
   const tiltTuning = { splitProbability: 0.2, tiltStyleProbability: 0.8, colorScheme: "accentAll" };
   const stillTuning = { lyricsFontScale: 1.25, subtitleFontScale: 1.35, hideTranslationSubtitle: false };
@@ -101,6 +105,32 @@ async function main() {
     slides: [slide, { ...slide, id: randomUUID(), text: "Segundo slide de teste" }] };
   await launch(async (evaluate, attach) => {
     assert.equal(await evaluate("typeof require"), "undefined");
+    await evaluate.colorScheme("light");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.operator-shell').dataset.theme"), "light"));
+    await evaluate.colorScheme("dark");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.operator-shell').dataset.theme"), "dark"));
+    assert.equal((await evaluate("window.studio.preferences.saveAppearance({mode:'dark',palette:['red']})")).code, "INVALID_ARGUMENT");
+    await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el => el.textContent.includes('Configurações')).click()");
+    await retry(async () => assert.ok(await evaluate("!!document.querySelector('.appearance-settings')")));
+    await evaluate("Array.from(document.querySelectorAll('.appearance-modes label')).find(el => el.textContent.includes('Superfícies em azul')).querySelector('input').click()");
+    await evaluate.colorScheme("light");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.operator-shell').dataset.theme"), "dark"));
+    await retry(async () => assert.ok(await evaluate("!!document.querySelector('.vncs-picker button')")));
+    await evaluate("document.querySelector('.vncs-picker button').click()");
+    await retry(async () => assert.equal(await evaluate("document.activeElement.getAttribute('aria-selected')"), "true"));
+    await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+    await retry(async () => assert.equal(await evaluate("document.activeElement.getAttribute('aria-expanded')"), "false"));
+    await evaluate("document.querySelector('.appearance-color:last-child summary').click()");
+    const enterHex = (color) => evaluate(`(() => {
+      const input = document.querySelector('.appearance-color:last-child input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(color)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await enterHex("#XYZ");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.appearance-color:last-child input').getAttribute('aria-invalid')"), "true"));
+    await enterHex(appearance.palette[3]);
+    await evaluate("document.querySelector('.appearance-actions button').click()");
+    await retry(async () => assert.deepEqual((await evaluate("window.studio.preferences.getAppearance()")).value, appearance));
     await evaluate("Array.from(document.querySelectorAll('.nav-item')).find(el => el.textContent.includes('Lyrics Studio')).click()");
     await retry(async () => assert.equal(await evaluate(`(() => {
       const button = [...document.querySelectorAll('.lyrics-mode-picker button')].find(el => el.textContent === 'Sonnet (Folia)');
@@ -111,8 +141,10 @@ async function main() {
       "document.querySelector('[data-sonnet-status=ready] canvas')?.width > 0"
     ), true));
     const sonnetClip = await evaluate(`(() => {
-      const { left, top, width, height } = document.querySelector('.sonnet-preview canvas').getBoundingClientRect();
-      return { x: left + 20, y: top + 20, width: width - 40, height: height - 40, scale: 1 };
+      const canvas = document.querySelector('.sonnet-preview canvas');
+      canvas.scrollIntoView({ block: 'center' });
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      return { x: left + scrollX + 20, y: scrollY + Math.max(0, top + 20), width: width - 40, height: Math.min(220, height - 40), scale: 1 };
     })()`);
     const firstSonnetFrame = await evaluate.capture(sonnetClip);
     await evaluate("document.querySelector('.lyrics-manual-transport button:last-child').click()");
@@ -120,11 +152,9 @@ async function main() {
     await retry(async () => assert.notEqual(await evaluate.capture(sonnetClip), firstSonnetFrame));
     await evaluate("document.querySelector('.lyrics-manual-transport button:first-child').click()");
     await retry(async () => assert.match(await evaluate("document.querySelector('.lyrics-manual-transport span').textContent"), /1 \/ 4/));
-    await evaluate(`(() => {
-      const select = document.querySelector('.lyrics-transport select');
-      select.value = '3';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+    await evaluate("document.querySelector('.lyrics-transport .vncs-picker > button').click()");
+    await retry(async () => assert.ok(await evaluate("!!document.querySelector('.lyrics-transport [role=option][data-value=\"3\"]')")));
+    await evaluate("document.querySelector('.lyrics-transport [role=option][data-value=\"3\"]').click()");
     await retry(async () => assert.match(await evaluate("document.querySelector('.lyrics-manual-transport span').textContent"), /4 \/ 4/));
     await evaluate(`(() => {
       const frame = document.querySelector('.lyrics-preview-frame');
@@ -146,7 +176,7 @@ async function main() {
     await retry(async () => assert.equal(await evaluate(`(() => {
       const canvas = document.querySelector('[data-sonnet-status=ready] canvas');
       return canvas?.clientWidth === 640 && canvas.clientHeight === 360 &&
-        document.querySelector('.lyrics-transport select')?.options.length === 161;
+        document.querySelector('.lyrics-transport .vncs-picker')?.dataset.optionCount === '161';
     })()`), true));
     await evaluate("document.querySelector('.lyrics-mode-picker button:first-child').click()");
     await retry(async () => assert.equal(await evaluate("!!document.querySelector('.sonnet-preview')"), false));
@@ -224,7 +254,7 @@ async function main() {
       const canvas = document.querySelector('[data-lumiere-status=ready] canvas');
       canvas.scrollIntoView({ block: 'center' });
       const rect = canvas.getBoundingClientRect();
-      return {x: rect.x + 30, y: rect.y + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
+      return {x: rect.x + scrollX + 30, y: rect.y + scrollY + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
     })()`);
     const lumiereFrame = await evaluate.capture(lumiereClip);
     await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
@@ -239,7 +269,7 @@ async function main() {
       const canvas = document.querySelector('[data-tempera-status=ready] canvas');
       canvas.scrollIntoView({ block: 'center' });
       const rect = canvas.getBoundingClientRect();
-      return {x: rect.x + 30, y: rect.y + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
+      return {x: rect.x + scrollX + 30, y: rect.y + scrollY + 20, width: rect.width - 60, height: Math.min(240, rect.height - 40), scale: 1};
     })()`);
     const temperaFrame = await evaluate.capture(temperaClip);
     await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
@@ -265,7 +295,7 @@ async function main() {
       const host = document.querySelector('[data-folia-classic]');
       host.scrollIntoView({ block: 'center' });
       const { x, y, width, height } = host.getBoundingClientRect();
-      return { x: x + 50, y: y + 30, width: width - 100, height: Math.min(height - 60, 200), scale: 1 };
+      return { x: x + scrollX + 50, y: y + scrollY + 30, width: width - 100, height: Math.min(height - 60, 200), scale: 1 };
     })()`);
     const classicFrame = await evaluate.capture(classicClip);
     await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Reproduzir trecho na prévia').click()");
@@ -575,6 +605,9 @@ async function main() {
     assert.equal((await evaluate(`window.studio.lyrics.saveStillTuning(${JSON.stringify(stillTuning)})`)).ok, true);
   });
   await launch(async (evaluate) => {
+    assert.deepEqual((await evaluate("window.studio.preferences.getAppearance()")).value, appearance);
+    await evaluate.colorScheme("light");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.operator-shell').dataset.theme"), "dark"));
     assert.deepEqual((await evaluate("window.studio.lyrics.getTiltTuning()")).value, tiltTuning);
     assert.ok((await evaluate("window.studio.lyrics.saveTiltTuning(null)")).ok);
     assert.deepEqual((await evaluate("window.studio.lyrics.getClassicTuning()")).value, classicTuning);
@@ -593,6 +626,11 @@ async function main() {
       return Boolean(recovery);
     })()`), true));
     await retry(async () => assert.equal(await evaluate("document.querySelector('.presentation-editor > label input')?.value"), ""));
+    await evaluate("Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Descartar rascunho').click()");
+    await retry(async () => assert.equal(await evaluate("document.activeElement.textContent"), "Cancelar"));
+    await evaluate("document.querySelector('.vncs-confirm button[value=cancel]').click()");
+    await retry(async () => assert.equal(await evaluate("document.querySelector('.vncs-confirm').open"), false));
+    assert.equal(await evaluate("document.querySelector('.presentation-editor > label input').value"), "");
   });
   console.log("Electron: Bíblia offline, persistência e recuperação de rascunho após reinício, telão e retorno sincronizados.");
   console.log(`Perfil de teste: ${profile}`);

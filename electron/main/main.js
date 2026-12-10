@@ -3,7 +3,7 @@ const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, clipboard, dialog, ipcMain, protocol, screen, session, shell } = require("electron");
 const { openDatabase } = require("./database");
-const { registerPreferencesHandlers } = require("./preferences");
+const { registerPreferencesHandlers, registerAppearanceHandlers } = require("./preferences");
 const { registerPresentationHandlers, validId } = require("./presentations");
 const { registerMotionHandlers } = require("./motion");
 const { registerMediaHandlers, registerMediaProtocol } = require("./media-ipc");
@@ -109,6 +109,7 @@ app.whenReady().then(() => {
     return database;
   };
   registerPreferencesHandlers(ipcMain, isOperator, getDatabase);
+  registerAppearanceHandlers(ipcMain, isOperator, getDatabase);
   registerPresentationHandlers(ipcMain, isOperator, getDatabase);
   registerMotionHandlers(ipcMain, isOperator, getDatabase, validId);
   registerMediaProtocol(protocol, getDatabase, app.getPath("userData"));

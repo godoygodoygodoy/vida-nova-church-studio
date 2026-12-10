@@ -103,6 +103,8 @@ const studio = {
   },
   preferences: {
     getDashboard: () => ipcRenderer.invoke(channels.get),
+    getAppearance: () => ipcRenderer.invoke("preferences:appearance:get"),
+    saveAppearance: (value) => ipcRenderer.invoke("preferences:appearance:save", value),
     updateDashboard: (preferences) => ipcRenderer.invoke(channels.update, preferences),
   },
 };

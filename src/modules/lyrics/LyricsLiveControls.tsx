@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../components/OptionPicker";
 import { useState } from "react";
 import type { LyricDocument } from "./types";
 import type { OriginalVisualizer } from "../../shared/ipc/lyrics";
@@ -27,10 +28,10 @@ export function LyricsLiveControls({ document, index, canStart, visualizer = "so
       </button>}
       <button disabled={session.index === 0} onClick={() => void run(() => api.command("previous"))}>Voltar no telão</button>
       <button disabled={session.index >= lines.length - 1} onClick={() => void run(() => api.command("next"))}>Avançar no telão</button>
-      <select aria-label="Linha no telão" value={session.index} onChange={(event) => {
-        const next = Number(event.target.value);
+      <StudioSelect label="Linha no telão" value={session.index} onChange={(value) => {
+        const next = Number(value);
         void run(() => api.jump(next));
-      }}>{lines.map((line, position) => <option key={line.id} value={position}>{position + 1}. {line.text}</option>)}</select>
+      }}>{lines.map((line, position) => <option key={line.id} value={position}>{position + 1}. {line.text}</option>)}</StudioSelect>
       <button onClick={() => void run(() => api.command(session.paused ? "resume" : "pause"))}>{session.paused ? "Retomar" : "Pausar"}</button>
       <button onClick={() => void run(() => api.command("stop"))}>Encerrar projeção</button>
     </>}

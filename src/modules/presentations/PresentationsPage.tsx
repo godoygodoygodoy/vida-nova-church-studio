@@ -1,3 +1,4 @@
+import { useConfirmation } from "../../components/Confirmation";
 import { useEffect, useRef, useState } from "react";
 import type { Presentation, PresentationRecord } from "../../shared/ipc/presentations";
 import { newSlide, PresentationEditor } from "./PresentationEditor";
@@ -9,6 +10,7 @@ let queuedWrite: Promise<unknown> = Promise.resolve();
 const pendingByDocument = new Map<string, symbol>();
 
 export function PresentationsPage({ initialId, initialMotion = false }: { initialId?: string; initialMotion?: boolean }) {
+  const confirm = useConfirmation();
   const [records, setRecords] = useState<PresentationRecord[]>([]);
   const [drafts, setDrafts] = useState(readDrafts);
   const [document, setDocument] = useState<Presentation | null>(null);
@@ -82,7 +84,7 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Excluir esta apresentação?")) return;
+    if (!await confirm("Excluir esta apresentação?")) return;
     try {
       await queuedWrite;
       const result = await window.studio?.presentations.remove(id);
@@ -146,8 +148,8 @@ export function PresentationsPage({ initialId, initialMotion = false }: { initia
             <button onClick={() => { setDocument(draft); setIndex(0); setFailed(true); setStatus("Revise o rascunho e salve para confirmar."); }}>
               Recuperar rascunho · {draft.title || "Sem título"}
             </button>
-            <button onClick={() => {
-              if (!window.confirm("Descartar este rascunho? A versão salva permanecerá disponível.")) return;
+            <button onClick={async () => {
+              if (!await confirm("Descartar este rascunho? A versão salva permanecerá disponível.")) return;
               removeDraft(draft.id);
               setDrafts(readDrafts());
               if (document?.id === draft.id) setDocument(records.find((item) => item.id === draft.id) ?? null);

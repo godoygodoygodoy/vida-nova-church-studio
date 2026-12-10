@@ -1,3 +1,5 @@
+import { StudioSelect } from "../../components/OptionPicker";
+import { useConfirmation } from "../../components/Confirmation";
 import { useEffect, useState } from "react";
 import type { Song, SongMatch, SongSection, SongSlideTiming } from "../../shared/ipc/services";
 import type { PresentationRecord } from "../../shared/ipc/presentations";
@@ -13,6 +15,7 @@ const duplicateSection = (section: SongSection) => ({ ...section, id: crypto.ran
 const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function SongsPage({ openPresentation }: { openPresentation: (id: string) => void }) {
+  const confirm = useConfirmation();
   const studio = window.studio;
   const [view, setView] = useState<"local" | "online" | "editor" | "use">("local");
   const [songs, setSongs] = useState<Song[]>([]);
@@ -163,9 +166,9 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
           {([["title", "Título", 120], ["artist", "Artista ou ministério", 120], ["composer", "Compositor", 120], ["key", "Tom", 24]] as const)
             .map(([name, label, limit]) => <label key={name}>{label}<input value={draft[name]} maxLength={limit}
               onChange={(event) => setDraft({ ...draft, [name]: event.target.value })} /></label>)}
-          <label>Avanço <select value={draft.mode} onChange={(event) => setDraft({ ...draft, mode: event.target.value as Song["mode"] })}>
+          <StudioSelect label="Avanço" value={draft.mode} onChange={(value) => setDraft({ ...draft, mode: value as Song["mode"] })}>
             <option value="manual">Manual</option><option value="automatic">Automático</option><option value="custom">Personalizado</option>
-          </select></label>
+          </StudioSelect>
           <label>Intervalo (ms) <input type="number" min={500} max={3600000} value={draft.interval} onChange={(event) => {
             if (event.target.validity.valid && event.target.value) setDraft({ ...draft, interval: Number(event.target.value) });
           }} /></label>
@@ -175,7 +178,7 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
         <section className="song-lyrics-composer">
           <div><span className="section-overline">EDITOR DE LETRAS</span><h2>Digite ou cole a letra</h2><p>Separe as partes com uma linha em branco. Depois organize cada parte em um slide e ajuste os versos manualmente.</p></div>
           <textarea aria-label="Letra completa da música" rows={9} maxLength={250000} placeholder={"Digite ou cole aqui a letra da música...\n\nVerso\n\nRefrão"} value={lyricsInput} onChange={(event) => setLyricsInput(event.target.value)} />
-          <div className="studio-actions"><label>Quebra automática <select value={linesPerSlide} onChange={(event) => setLinesPerSlide(Number(event.target.value) as 2 | 4)}><option value={2}>A cada 2 linhas</option><option value={4}>A cada 4 linhas</option></select></label><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>
+          <div className="studio-actions"><StudioSelect label="Quebra automática" value={linesPerSlide} onChange={(value) => setLinesPerSlide(Number(value) as 2 | 4)}><option value={2}>A cada 2 linhas</option><option value={4}>A cada 4 linhas</option></StudioSelect><button type="button" onClick={organizeLyrics}>Organizar letra em slides</button><button type="button" onClick={() => setLyricsInput("")}>Limpar campo</button></div>
         </section>
         <h2>Seções e slides</h2>
         <div className="song-section-presets">{sectionNames.map((name) => <button type="button" key={name} onClick={() => addSection(name)}>+ {name}</button>)}</div>
@@ -186,10 +189,10 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
             <label>Letra do slide {slideIndex + 1}<textarea maxLength={10000} value={text} onChange={(event) =>
               updateSection(index, (item) => ({ ...item, slides: item.slides.map((value, position) => position === slideIndex ? event.target.value : value) }))} /></label>
             {draft.mode !== "manual" && <div className="studio-fields">
-              <label>Avanço do slide <select value={section.timing?.[slideIndex]?.advance ?? "inherit"} onChange={(event) =>
-                patchTiming(index, slideIndex, { advance: event.target.value as SongSlideTiming["advance"] })}>
+              <StudioSelect label="Avanço do slide" value={section.timing?.[slideIndex]?.advance ?? "inherit"} onChange={(value) =>
+                patchTiming(index, slideIndex, { advance: value as SongSlideTiming["advance"] })}>
                 <option value="inherit">Herdar</option><option value="manual">Manual (personalizado)</option><option value="automatic">Intervalo próprio</option>
-              </select></label>
+              </StudioSelect>
               <label>Intervalo próprio (ms) <input type="number" min={500} max={3600000}
                 value={section.timing?.[slideIndex]?.duration ?? draft.interval} onChange={(event) => {
                   if (event.target.validity.valid && event.target.value) patchTiming(index, slideIndex, { duration: Number(event.target.value) });
@@ -216,8 +219,8 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
           <button disabled={pending || !draft.title.trim()} onClick={() => void save()}>Salvar música</button>
           {saved && <>
             <button onClick={() => setDraft({ ...saved, id: crypto.randomUUID(), title: `${saved.title.slice(0, 111)} — cópia`, source: undefined, sections: saved.sections.map(duplicateSection) })}>Duplicar música</button>
-            <button onClick={() => {
-              if (!window.confirm("Excluir esta música?")) return;
+            <button onClick={async () => {
+              if (!await confirm("Excluir esta música?")) return;
               void studio?.songs.remove(saved.id).then((result) => {
                 if (!result.ok || !result.value) throw new Error();
                 setSongs((list) => list.filter((item) => item.id !== saved.id)); setDraft(undefined); setView("local");
@@ -230,9 +233,9 @@ export function SongsPage({ openPresentation }: { openPresentation: (id: string)
         <h2>{saved.title}</h2>
         <div className="studio-actions">
           <button onClick={() => void useSong(saved, true)}>Projetar música salva</button>
-          <label>Apresentação <select value={target} onChange={(event) => setTarget(event.target.value)}>
+          <StudioSelect label="Apresentação" value={target} onChange={(value) => setTarget(value)}>
             <option value="">Nova apresentação</option>{presentations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select></label>
+          </StudioSelect>
           <button onClick={() => void useSong(saved, false)}>Adicionar slides da música</button>
         </div>
       </section>}

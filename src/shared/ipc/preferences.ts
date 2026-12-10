@@ -20,6 +20,11 @@ export type PreferencesResult =
   | { ok: true; value: DashboardPreferences }
   | { ok: false; code: PreferencesError };
 
+export type AppearanceMode = "system" | "light" | "dark";
+export type AppearancePalette = [string, string, string, string];
+export type Appearance = { mode: AppearanceMode; palette: AppearancePalette };
+export type AppearanceResult = { ok: true; value: Appearance | null } | { ok: false; code: PreferencesError };
+
 export type PreferencesChannels = {
   get: "preferences:dashboard:get";
   update: "preferences:dashboard:update";
@@ -36,6 +41,8 @@ export type StudioApi = {
   motion: MotionApi;
   storage: StorageApi;
   preferences: {
+    getAppearance(): Promise<AppearanceResult>;
+    saveAppearance(appearance: Appearance): Promise<AppearanceResult>;
     getDashboard(): Promise<PreferencesResult>;
     updateDashboard(preferences: DashboardPreferences): Promise<PreferencesResult>;
   };

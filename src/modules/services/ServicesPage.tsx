@@ -1,3 +1,5 @@
+import { StudioSelect } from "../../components/OptionPicker";
+import { useConfirmation } from "../../components/Confirmation";
 import { useEffect, useState } from "react";
 import type { Service, ServiceItem, Song } from "../../shared/ipc/services";
 import type { PresentationRecord } from "../../shared/ipc/presentations";
@@ -11,6 +13,7 @@ function freshService(): Service {
 }
 
 export function ServicesPage({ openPresentation }: { openPresentation: (id: string) => void }) {
+  const confirm = useConfirmation();
   const studio = window.studio;
   const [services, setServices] = useState<Service[]>([]);
   const [songs, setSongs] = useState<Song[]>([]);
@@ -100,21 +103,21 @@ export function ServicesPage({ openPresentation }: { openPresentation: (id: stri
         {draft.items.map((item, index) => <div key={item.id} className="studio-record">
           <div className="studio-fields">
             <label>Nome do item <input maxLength={120} value={item.name} onChange={(event) => change(index, { name: event.target.value })} /></label>
-            <label>Tipo de item <select value={item.kind} onChange={(event) => change(index, { kind: event.target.value })}>
+            <StudioSelect label="Tipo de item" value={item.kind} onChange={(value) => change(index, { kind: value })}>
               {categories.map((kind) => <option key={kind}>{kind}</option>)}
-            </select></label>
-            <label>Conteúdo <select value={item.content} onChange={(event) =>
-              change(index, { content: event.target.value as ServiceItem["content"], contentId: null })}>
+            </StudioSelect>
+            <StudioSelect label="Conteúdo" value={item.content} onChange={(value) =>
+              change(index, { content: value as ServiceItem["content"], contentId: null })}>
               <option value="none">Sem projeção</option><option value="song">Música</option>
               <option value="presentation">Apresentação</option><option value="bible">Passagem em slides</option>
-            </select></label>
-            {item.content !== "none" && <label>Selecionar conteúdo <select value={item.contentId ?? ""}
-              onChange={(event) => change(index, { contentId: event.target.value || null })}>
+            </StudioSelect>
+            {item.content !== "none" && <StudioSelect label="Selecionar conteúdo" value={item.contentId ?? ""}
+              onChange={(value) => change(index, { contentId: value || null })}>
               <option value="">Selecionar…</option>
               {(item.content === "song" ? songs : item.content === "bible" ?
                 presentations.filter((presentation) => presentation.title.endsWith("· BLIVRE")) : presentations)
                 .map((content) => <option key={content.id} value={content.id}>{content.title}</option>)}
-            </select></label>}
+            </StudioSelect>}
           </div>
           <div className="studio-actions">
             {item.contentId && item.content !== "song" && <button onClick={() => openPresentation(item.contentId!)}>Abrir slides</button>}
@@ -132,8 +135,8 @@ export function ServicesPage({ openPresentation }: { openPresentation: (id: stri
             <button disabled={!saved.items.length} onClick={() => { setRunning(saved); setCursor(0); void take(0, saved); }}>Iniciar programação salva</button>
             <button onClick={() => setDraft({ ...saved, id: crypto.randomUUID(), title: `${saved.title.slice(0, 111)} — cópia`,
               items: saved.items.map((item) => ({ ...item, id: crypto.randomUUID() })) })}>Duplicar culto</button>
-            <button onClick={() => {
-              if (!window.confirm("Excluir esta programação?")) return;
+            <button onClick={async () => {
+              if (!await confirm("Excluir esta programação?")) return;
               void studio?.services.remove(saved.id).then((result) => {
                 if (!result.ok || !result.value) throw new Error();
                 setServices((list) => list.filter((item) => item.id !== saved.id)); setDraft(undefined);

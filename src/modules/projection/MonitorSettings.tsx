@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OptionPicker, StudioSelect } from "../../components/OptionPicker";
 import type { Monitor, OutputProfile, OutputRole, ShortcutAction } from "../../shared/ipc/projection";
 
 const keyboardLabels: Record<ShortcutAction, string> = {
@@ -39,18 +40,16 @@ export function MonitorSettings() {
     </div>
     {profile && <>
       <div className="studio-fields">
-        {(["operator", "screen", "stage"] as const).map((role) => <label key={role}>
-          {{ operator: "Operador", screen: "Telão", stage: "Retorno" }[role]}
-          <select value={profile[role] ?? ""} onChange={(event) =>
-            setProfile({ ...profile, [role]: event.target.value ? Number(event.target.value) : null })}>
-            <option value="">Sem atribuição</option>
-            {profile[role] !== null && !monitors.some((item) => item.id === profile[role]) &&
-              <option value={profile[role] ?? ""}>Monitor desconectado</option>}
-            {monitors.map((monitor, index) => <option key={monitor.id} value={monitor.id}>
-              {index + 1} · {monitor.label || "Monitor"} · {monitor.width}×{monitor.height} · {Math.round(monitor.scale * 100)}%
-            </option>)}
-          </select>
-        </label>)}
+        {(["operator", "screen", "stage"] as const).map((role) => <OptionPicker key={role}
+          label={{ operator: "Operador", screen: "Telão", stage: "Retorno" }[role]} value={String(profile[role] ?? "")}
+          options={[
+            { value: "", label: "Sem atribuição" },
+            ...(profile[role] !== null && !monitors.some((item) => item.id === profile[role])
+              ? [{ value: String(profile[role]), label: "Monitor desconectado" }] : []),
+            ...monitors.map((monitor, index) => ({ value: String(monitor.id), label: `${index + 1} · ${monitor.label || "Monitor"}`,
+              detail: `${monitor.width} × ${monitor.height} · ${Math.round(monitor.scale * 100)}%` })),
+          ]}
+          onChange={(value) => setProfile({ ...profile, [role]: value ? Number(value) : null })} />)}
         <label>Fundo do retorno <input type="color" value={profile.stageBackground}
           onChange={(event) => setProfile({ ...profile, stageBackground: event.target.value })} /></label>
       </div>
@@ -60,13 +59,12 @@ export function MonitorSettings() {
         onChange={(event) => setProfile({ ...profile, stageIdleText: event.target.value })} /></label>
       <h3>Atalhos</h3>
       <div className="studio-fields">
-        {(Object.keys(keyboardLabels) as ShortcutAction[]).map((action) => <label key={action}>{keyboardLabels[action]}
-          <select value={profile.shortcuts[action]} onChange={(event) => setProfile({
-            ...profile, shortcuts: { ...profile.shortcuts, [action]: event.target.value },
+        {(Object.keys(keyboardLabels) as ShortcutAction[]).map((action) =>
+          <StudioSelect key={action} label={keyboardLabels[action]} value={profile.shortcuts[action]} onChange={(value) => setProfile({
+            ...profile, shortcuts: { ...profile.shortcuts, [action]: value },
           })}>
             {keyboardOptions.map((key) => <option key={key} value={key}>{key === " " ? "Espaço" : key}</option>)}
-          </select>
-        </label>)}
+          </StudioSelect>)}
       </div>
       <div className="studio-actions">
         <button onClick={() => void act(api?.configure(profile), "Configuração salva.")}>Salvar atribuições</button>

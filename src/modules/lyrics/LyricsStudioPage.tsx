@@ -1,3 +1,5 @@
+import { StudioSelect } from "../../components/OptionPicker";
+import { Hint } from "../../components/Hint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SonnetPreview } from "./SonnetPreview";
 import { LyricsLiveControls } from "./LyricsLiveControls";
@@ -124,7 +126,7 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
       <p>{motion ? "Renderizadores originais do Folia · AGPL-3.0" : "Prévia local de letras. O Sonnet usa o renderizador original do Folia, sob AGPL-3.0."}</p></div>
       <div className="lyrics-import-actions"><label className="lyrics-import">Importar letras<input type="file" accept={[...lyricExtensions, ".zip"].join(",")} onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label><label className="lyrics-import">Importar áudio<input type="file" accept="audio/*" onChange={(event) => importAudio(event.target.files?.[0])} /></label></div>
     </header>
-    <label>Linhas por trecho em texto sem marcação <select value={group} onChange={(event) => setGroup(event.target.value === "4" ? 4 : 2)}><option>2</option><option>4</option></select></label>
+    <StudioSelect label="Linhas por trecho em texto sem marcação" value={group} onChange={(value) => setGroup(value === "4" ? 4 : 2)}><option>2</option><option>4</option></StudioSelect>
     {!!archive.length && <section className="lyrics-import-preview" aria-label="Arquivos no ZIP">
       <div role="region" aria-label="Entradas compatíveis" tabIndex={0}>
         {archive.map((file, index) => <label key={index}>
@@ -160,8 +162,9 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
       <button onClick={() => setPending(undefined)}>Cancelar importação</button>
     </section>}
     {!motion && <div className="lyrics-mode-picker" role="group" aria-label="Estilo visual">
-      {lyricVisualizerModes.map((item) => <button key={item.id} aria-pressed={mode === item.id}
-        title={item.description} onClick={() => setMode(item.id)}>{item.label}</button>)}
+      {lyricVisualizerModes.map((item) => <Hint key={item.id} text={item.description}>
+        {(id) => <button aria-describedby={id} aria-pressed={mode === item.id} onClick={() => setMode(item.id)}>{item.label}</button>}
+      </Hint>)}
       <button aria-pressed={mode === "sonnet"} onClick={() => setMode("sonnet")}>Sonnet (Folia)</button>
     </div>}
     {motion && <>
@@ -192,16 +195,15 @@ export function LyricsStudioPage({ motion = false }: { motion?: boolean }) {
     </div>
     {audioUrl && <div className="lyrics-audio-controls"><div className="studio-actions"><button aria-pressed={playbackMode === "manual"} onClick={() => { setPlaybackMode("manual"); cancelAnimationFrame(frameRef.current); audioRef.current?.pause(); }}>Avanço manual</button><button aria-pressed={playbackMode === "audio"} onClick={() => setPlaybackMode("audio")}>Sincronizar com áudio</button></div><audio ref={audioRef} className="lyrics-audio" src={audioUrl} controls onPlay={() => { if (playbackMode === "audio") syncAudioFrame(); }} onPause={() => cancelAnimationFrame(frameRef.current)} onEnded={() => cancelAnimationFrame(frameRef.current)} /></div>}
     {playbackMode === "manual" && <div className="studio-actions lyrics-manual-transport"><button disabled={currentLineIndex <= 0} onClick={() => stepLine(-1)}>Verso anterior</button><span>{Math.max(0, currentLineIndex + 1)} / {document.lines.length}</span><button disabled={currentLineIndex >= document.lines.length - 1} onClick={() => stepLine(1)}>Próximo verso</button></div>}
-    {mode === "sonnet" && playbackMode === "manual" && <label className="lyrics-transport">
-      Linha da letra
-      <select value={currentLineIndex} onChange={(event) => {
-        const line = document.lines[Number(event.target.value)];
+    {mode === "sonnet" && playbackMode === "manual" && <div className="lyrics-transport">
+      <StudioSelect label="Linha da letra" value={currentLineIndex} onChange={(value) => {
+        const line = document.lines[Number(value)];
         if (line) setTime(line.startTime);
       }}>
         <option value={-1} disabled>Selecione uma linha</option>
         {document.lines.map((line, index) => <option key={line.id} value={index}>{index + 1}. {line.text}</option>)}
-      </select>
-    </label>}
+      </StudioSelect>
+    </div>}
     <div className="lyrics-transport">
       <label>Tempo <input type="range" min={0} max={Math.max(1, document.duration)} step={0.01} value={Math.min(time, document.duration)}
         onChange={(event) => setTime(Number(event.target.value))} /></label>

@@ -1,5 +1,9 @@
 
-import { useState } from "react";
+import { useLayoutEffect, useState, type CSSProperties } from "react";
+import { House, PanelsTopLeft, CalendarDays, Music2, BookOpen, Images, Sparkles, Captions, Settings2 } from "lucide-react";
+import { useAppearance } from "./modules/settings/useAppearance";
+import { appearanceTokens } from "./modules/settings/appearance";
+import { ConfirmationProvider } from "./components/Confirmation";
 import brandLogo from "../assets/branding/vncs.png";
 import { version } from "../package.json";
 import { SettingsPage } from "./modules/settings/SettingsPage";
@@ -16,30 +20,34 @@ import { LyricsStudioPage } from "./modules/lyrics/LyricsStudioPage";
 import { EagleOrbit } from "./modules/media/EagleOrbit";
 
 const navigation = [
-  { id: "home", label: "Início", icon: "⌂", section: "WORKSPACE" },
-  { id: "presentations", label: "Apresentações", icon: "▤", section: "WORKSPACE" },
-  { id: "services", label: "Cultos", icon: "▦", section: "WORKSPACE" },
-  { id: "songs", label: "Biblioteca de músicas", icon: "♫", section: "CONTEÚDO" },
-  { id: "bible", label: "Bíblia", icon: "✧", section: "CONTEÚDO" },
-  { id: "media", label: "Biblioteca de mídia", icon: "▧", section: "CONTEÚDO" },
-  { id: "motion", label: "Motion Studio", icon: "◈", section: "CRIAÇÃO" },
-  { id: "lyrics", label: "Lyrics Studio", icon: "♫", section: "CRIAÇÃO" },
-  { id: "settings", label: "Configurações", icon: "⚙", section: "SISTEMA" },
+  { id: "home", label: "Início", icon: House, section: "OPERAÇÃO" },
+  { id: "presentations", label: "Apresentações", icon: PanelsTopLeft, section: "OPERAÇÃO" },
+  { id: "services", label: "Cultos", icon: CalendarDays, section: "OPERAÇÃO" },
+  { id: "songs", label: "Biblioteca de músicas", icon: Music2, section: "CONTEÚDO" },
+  { id: "bible", label: "Bíblia", icon: BookOpen, section: "CONTEÚDO" },
+  { id: "media", label: "Biblioteca de mídia", icon: Images, section: "CONTEÚDO" },
+  { id: "motion", label: "Motion Studio", icon: Sparkles, section: "CRIAÇÃO" },
+  { id: "lyrics", label: "Lyrics Studio", icon: Captions, section: "CRIAÇÃO" },
+  { id: "settings", label: "Configurações", icon: Settings2, section: "SISTEMA" },
 ];
 
 function OperatorApp() {
   const [activePage, setActivePage] = useState("home");
   const [presentationId, setPresentationId] = useState<string>();
   const preferences = useDashboardPreferences();
+  const appearance = useAppearance();
   function openPresentation(id: string) { setPresentationId(id); setActivePage("presentations"); }
   const [originalMotion, setOriginalMotion] = useState(true);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [activePage]);
 
   const currentPage = navigation.find(
     (item) => item.id === activePage
   );
 
   return (
-    <div className="app-shell">
+    <div className="app-shell operator-shell" data-theme={appearance.dark ? "dark" : "light"}
+      style={appearanceTokens(appearance.value.palette, appearance.dark) as CSSProperties}>
+      <ConfirmationProvider>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-symbol">
@@ -54,7 +62,7 @@ function OperatorApp() {
         <div className="workspace-label">ESPAÇO DE TRABALHO</div>
 
         <div className="nav-container">
-          {["WORKSPACE", "CONTEÚDO", "CRIAÇÃO", "SISTEMA"].map(
+          {["OPERAÇÃO", "CONTEÚDO", "CRIAÇÃO", "SISTEMA"].map(
             (section) => (
               <div className="nav-section" key={section}>
                 <span className="nav-section-title">{section}</span>
@@ -68,8 +76,9 @@ function OperatorApp() {
                         activePage === item.id ? "active" : ""
                       }`}
                       onClick={() => setActivePage(item.id)}
+                      aria-current={activePage === item.id ? "page" : undefined}
                     >
-                      <span className="nav-icon">{item.icon}</span>
+                      <span className="nav-icon"><item.icon size={17} aria-hidden="true" /></span>
                       <span>{item.label}</span>
                       {activePage === item.id && (
                         <span className="active-indicator" />
@@ -107,7 +116,7 @@ function OperatorApp() {
           </div>
         </header>
 
-        <div className="page-content">
+        <div className="page-content" data-page={activePage}>
           <LiveControls />
           {activePage === "home" ? (
             <>
@@ -117,11 +126,7 @@ function OperatorApp() {
                     <span className="eyebrow-line" />
                     SEU ESPAÇO DE CRIAÇÃO
                   </div>
-                  <h1>
-                    Tudo pronto para
-                    <br />
-                    <span>uma nova experiência.</span>
-                  </h1>
+                  <h1>Prepare o culto.<br /><span>Entre em cena.</span></h1>
                   <p>A Paz do Senhor Jesus Cristo Irmão(ã)!! Seja bem-vindo(a) ao Vida Nova Church Studio!</p>
                 </div>
 
@@ -213,11 +218,11 @@ function OperatorApp() {
            ) : activePage === "lyrics" ? (
             <LyricsStudioPage />
           ) : activePage === "settings" ? (
-            <SettingsPage preferences={preferences} onBack={() => setActivePage("home")} />
+            <SettingsPage preferences={preferences} appearance={appearance} onBack={() => setActivePage("home")} />
           ) : (
             <section className="module-placeholder">
               <div className="placeholder-icon">
-                {currentPage?.icon}
+                {currentPage && <currentPage.icon size={30} aria-hidden="true" />}
               </div>
               <span className="section-overline">MÓDULO DO STUDIO</span>
               <h1>{currentPage?.label}</h1>
@@ -235,6 +240,7 @@ function OperatorApp() {
           )}
         </div>
       </main>
+      </ConfirmationProvider>
     </div>
   );
 }

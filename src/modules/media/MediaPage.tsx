@@ -1,3 +1,5 @@
+import { useConfirmation } from "../../components/Confirmation";
+import { OptionPicker, StudioSelect } from "../../components/OptionPicker";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { mediaUrl, type MediaAsset, type MediaKind } from "../../shared/ipc/media";
 
@@ -8,6 +10,7 @@ const kinds = Object.keys(labels) as MediaKind[];
 const ModelPreview = lazy(() => import("./ModelPreview"));
 
 export function MediaPage() {
+  const confirm = useConfirmation();
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [selected, setSelected] = useState<MediaAsset>();
   const [kind, setKind] = useState<MediaKind>("images");
@@ -39,7 +42,7 @@ export function MediaPage() {
     }
   }
   async function remove(asset: MediaAsset) {
-    if (!window.confirm(`Remover “${asset.original_name}” da biblioteca?`)) return;
+    if (!await confirm(`Remover “${asset.original_name}” da biblioteca?`)) return;
     setPending(true);
     try {
       const result = await window.studio?.media.remove(asset.id);
@@ -71,16 +74,15 @@ export function MediaPage() {
 
   return <section className="studio-page">
     <header className="studio-heading"><h1>Biblioteca de mídia</h1>
-      <div className="studio-actions"><label>Categoria da importação <select value={kind} onChange={(event) => setKind(event.target.value as MediaKind)}>
-        {kinds.map((item) => <option key={item} value={item}>{labels[item]}</option>)}
-      </select></label><button disabled={pending} onClick={() => void add()}>Importar arquivo</button></div>
+      <div className="studio-actions"><OptionPicker label="Categoria da importação" value={kind}
+        options={kinds.map((value) => ({ value, label: labels[value] }))} onChange={(value) => setKind(value as MediaKind)} />
+        <button disabled={pending} onClick={() => void add()}>Importar arquivo</button></div>
     </header>
     <div className="studio-workspace">
       <aside className="studio-catalog">
         <label>Pesquisar <input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <label>Categoria <select value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">Todas</option>{kinds.map((item) => <option key={item} value={item}>{labels[item]}</option>)}
-        </select></label>
+        <OptionPicker label="Categoria" value={category}
+          options={[{ value: "", label: "Todas" }, ...kinds.map((value) => ({ value, label: labels[value] }))]} onChange={setCategory} />
         <label><input type="checkbox" checked={unused} onChange={(event) => setUnused(event.target.checked)} /> Apenas sem referência</label>
         {assets.filter((item) => (!category || item.kind === category) && (!unused || !item.used) &&
           item.original_name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map((item) =>
@@ -98,9 +100,9 @@ export function MediaPage() {
         </Suspense>}
         {organize ? <div className="studio-fields">
           <label>Nome sem extensão <input maxLength={240} value={organize.name} onChange={(event) => setOrganize({ ...organize, name: event.target.value })} /></label>
-          <label>Categoria <select value={organize.kind} onChange={(event) => setOrganize({ ...organize, kind: event.target.value as MediaKind })}>
+          <StudioSelect label="Categoria" value={organize.kind} onChange={(value) => setOrganize({ ...organize, kind: value as MediaKind })}>
             {kinds.map((item) => <option key={item} value={item}>{labels[item]}</option>)}
-          </select></label>
+          </StudioSelect>
           <button disabled={pending || !organize.name.trim()} onClick={() => void organizeAsset(selected)}>Salvar organização</button>
           <button onClick={() => setOrganize(undefined)}>Cancelar</button>
         </div> : <button onClick={() => setOrganize({ name: selected.original_name.replace(/(.+)\.[^.]+$/, "$1"), kind: selected.kind })}>
